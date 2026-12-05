@@ -672,21 +672,17 @@ func (s *postService) Upload(ctx context.Context, base64 string) (string, error)
 		}
 		payload = mediaData
 	} else if strings.HasPrefix(mediaData, "http://") || strings.HasPrefix(mediaData, "https://") {
-		if strings.Contains(mediaData, "res.cloudinary.com") {
-			ext = strings.TrimPrefix(path.Ext(mediaData), ".")
-			if ext == "" {
-				ext = "jpg"
-			}
-			mimeType = inferMimeType(ext)
-			_ = s.postRepo.SaveFiles(ctx, mediaData, ext, mimeType)
-			return mediaData, nil
-		}
+		// A URL already names stored bytes, so it is kept as-is. That covers the
+		// seeded Cloudinary posts and every upload the composer makes, whose URL
+		// points at this deployment's own /media/{id}. Re-uploading either would
+		// be a copy of a copy, and there is no object store to copy it into.
 		ext = strings.TrimPrefix(path.Ext(mediaData), ".")
 		if ext == "" {
 			ext = "jpg"
 		}
 		mimeType = inferMimeType(ext)
-		payload = mediaData
+		_ = s.postRepo.SaveFiles(ctx, mediaData, ext, mimeType)
+		return mediaData, nil
 	} else {
 		// Raw base64 data without data: URI header
 		if strings.HasPrefix(mediaData, "/9j/") {
