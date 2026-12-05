@@ -25,6 +25,7 @@ import {
   useProfile,
   useToggleFollow,
 } from "@/lib/hooks/use-profile";
+import { useLike } from "@/lib/hooks/use-feed";
 import { useStartConversation } from "@/lib/hooks/use-chat";
 import { EditProfileDialog } from "@/components/profile/edit-profile-dialog";
 import { useSession } from "@/lib/providers/session-provider";
@@ -44,6 +45,10 @@ export default function ProfilePage() {
   const counts = useFollowCounts(person?.id);
   const followStatus = useFollowStatus(person?.id);
   const follow = useToggleFollow(person?.id);
+  // The like button on a profile card was rendered without a handler, so the
+  // heart there was inert: the feed worked because the home page wires this
+  // mutation, and the profile page did not.
+  const like = useLike();
   const startConversation = useStartConversation();
 
   const [tab, setTab] = React.useState<"posts" | "likes">("posts");
@@ -266,7 +271,14 @@ export default function ProfilePage() {
         ) : posts.data && posts.data.length > 0 ? (
           <div>
             {posts.data.map((post, index) => (
-              <PostCard key={post.id} post={post} priority={index < 2} />
+              <PostCard
+                key={post.id}
+                post={post}
+                priority={index < 2}
+                onLike={(target, nextLiked) =>
+                  like.mutate({ post: target, liked: nextLiked })
+                }
+              />
             ))}
           </div>
         ) : (
@@ -292,7 +304,14 @@ export default function ProfilePage() {
       ) : liked.data && liked.data.length > 0 ? (
         <div>
           {liked.data.map((post, index) => (
-            <PostCard key={post.id} post={post} priority={index < 2} />
+            <PostCard
+              key={post.id}
+              post={post}
+              priority={index < 2}
+              onLike={(target, nextLiked) =>
+                like.mutate({ post: target, liked: nextLiked })
+              }
+            />
           ))}
         </div>
       ) : (
