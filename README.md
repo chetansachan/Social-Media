@@ -99,6 +99,35 @@ Social-Media/
 
 ---
 
+## 🌐 Live Deployment (Render free tier)
+
+| Service | URL |
+| --- | --- |
+| App (Next.js frontend) | https://socialflow-web-pbdc.onrender.com |
+| GraphQL gateway + playground | https://socialflow-probe.onrender.com/ |
+
+Sign in with **chetan@example.com / password123**, or any of the six seeded
+accounts (`priya@example.com`, `arjun@example.com`, `maya@example.com`,
+`dev@example.com`, `sara@example.com` — same password).
+
+Two free web services deploy from this repository:
+
+- **Backend** (`Dockerfile`) — the seven gRPC services, the GraphQL gateway,
+  schema migrations, and a loopback Redis on one 512 MB instance. The gateway
+  owns the public port, so `/query`, `/stream`, and the playground are live.
+- **Frontend** (`Dockerfile.web`) — the Next.js `standalone` server, reading
+  `GATEWAY_URL` so its route handlers proxy to the gateway above.
+
+Environment for the backend: `DATABASE_BASE_URL` plus `DB_SSLMODE=require`,
+`JWT_SECRET` (the entrypoint derives `MYSECRETKEY` from it so user-service
+signs what the gateway verifies), and `DB_MAX_CONNS=2` so seven pools fit the
+shared free instance's connection budget. The entrypoint provisions the six
+databases and re-runs migrations on every boot, which makes restarts and scale-
+to-zero wake-ups safe. The frontend only needs `GATEWAY_URL`.
+
+Free instances sleep after 15 minutes of inactivity, so the first request can
+take about a minute. `scripts/seed.mjs` retries through the gateway's per-IP
+auth rate limit, so it can populate a fresh deployment directly.
 ## 🛠️ Local Development & Running Services
 
 ### Prerequisites
