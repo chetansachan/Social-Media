@@ -197,8 +197,10 @@ revision of `migrate-jobs.yaml`.
 
 Update the placeholder host and TLS secret in `k8s/ingress.yaml` first. The
 Ingress sends `/ws` to the notification WebSocket service with one-hour proxy
-timeouts, and everything else to the GraphQL gateway. Media uploads go from the
-client directly to Cloudinary, so the gateway body limit stays at 1 MB.
+timeouts, and everything else to the GraphQL gateway. Media flows through the
+gateway as well: `POST /media` takes a multipart upload up to 25 MB and
+`GET /media/{id}` serves the stored bytes, so an ingress or proxy body limit
+below 26 MB rejects uploads with a 413.
 
 ### Admin ports and probes
 
