@@ -2,7 +2,7 @@
 // versions:
 // 	protoc-gen-go v1.36.12
 // 	protoc        v7.36.0
-// source: chat.proto
+// source: proto/chat.proto
 
 package proto
 
@@ -54,11 +54,11 @@ func (x ConversationType) String() string {
 }
 
 func (ConversationType) Descriptor() protoreflect.EnumDescriptor {
-	return file_chat_proto_enumTypes[0].Descriptor()
+	return file_proto_chat_proto_enumTypes[0].Descriptor()
 }
 
 func (ConversationType) Type() protoreflect.EnumType {
-	return &file_chat_proto_enumTypes[0]
+	return &file_proto_chat_proto_enumTypes[0]
 }
 
 func (x ConversationType) Number() protoreflect.EnumNumber {
@@ -67,7 +67,59 @@ func (x ConversationType) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ConversationType.Descriptor instead.
 func (ConversationType) EnumDescriptor() ([]byte, []int) {
-	return file_chat_proto_rawDescGZIP(), []int{0}
+	return file_proto_chat_proto_rawDescGZIP(), []int{0}
+}
+
+type ConversationRequestStatus int32
+
+const (
+	ConversationRequestStatus_CONVERSATION_REQUEST_STATUS_UNSPECIFIED ConversationRequestStatus = 0
+	// A normal thread; both sides can write to it.
+	ConversationRequestStatus_CONVERSATION_REQUEST_STATUS_ACCEPTED ConversationRequestStatus = 1
+	// Opened by requested_by and waiting on the other participant. The sender
+	// may keep writing; the recipient cannot reply until they accept.
+	ConversationRequestStatus_CONVERSATION_REQUEST_STATUS_REQUESTED ConversationRequestStatus = 2
+)
+
+// Enum value maps for ConversationRequestStatus.
+var (
+	ConversationRequestStatus_name = map[int32]string{
+		0: "CONVERSATION_REQUEST_STATUS_UNSPECIFIED",
+		1: "CONVERSATION_REQUEST_STATUS_ACCEPTED",
+		2: "CONVERSATION_REQUEST_STATUS_REQUESTED",
+	}
+	ConversationRequestStatus_value = map[string]int32{
+		"CONVERSATION_REQUEST_STATUS_UNSPECIFIED": 0,
+		"CONVERSATION_REQUEST_STATUS_ACCEPTED":    1,
+		"CONVERSATION_REQUEST_STATUS_REQUESTED":   2,
+	}
+)
+
+func (x ConversationRequestStatus) Enum() *ConversationRequestStatus {
+	p := new(ConversationRequestStatus)
+	*p = x
+	return p
+}
+
+func (x ConversationRequestStatus) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ConversationRequestStatus) Descriptor() protoreflect.EnumDescriptor {
+	return file_proto_chat_proto_enumTypes[1].Descriptor()
+}
+
+func (ConversationRequestStatus) Type() protoreflect.EnumType {
+	return &file_proto_chat_proto_enumTypes[1]
+}
+
+func (x ConversationRequestStatus) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ConversationRequestStatus.Descriptor instead.
+func (ConversationRequestStatus) EnumDescriptor() ([]byte, []int) {
+	return file_proto_chat_proto_rawDescGZIP(), []int{1}
 }
 
 type Participant struct {
@@ -84,7 +136,7 @@ type Participant struct {
 
 func (x *Participant) Reset() {
 	*x = Participant{}
-	mi := &file_chat_proto_msgTypes[0]
+	mi := &file_proto_chat_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -96,7 +148,7 @@ func (x *Participant) String() string {
 func (*Participant) ProtoMessage() {}
 
 func (x *Participant) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_proto_msgTypes[0]
+	mi := &file_proto_chat_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -109,7 +161,7 @@ func (x *Participant) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Participant.ProtoReflect.Descriptor instead.
 func (*Participant) Descriptor() ([]byte, []int) {
-	return file_chat_proto_rawDescGZIP(), []int{0}
+	return file_proto_chat_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *Participant) GetUserId() string {
@@ -143,23 +195,26 @@ func (x *Participant) GetLastReadAt() string {
 // Conversation is the inbox row: membership plus the denormalised last message
 // and unread count so an inbox page issues no per-conversation queries.
 type Conversation struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Type          ConversationType       `protobuf:"varint,2,opt,name=type,proto3,enum=chat.ConversationType" json:"type,omitempty"`
-	Title         string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
-	CreatedBy     string                 `protobuf:"bytes,4,opt,name=created_by,json=createdBy,proto3" json:"created_by,omitempty"`
-	Participants  []*Participant         `protobuf:"bytes,5,rep,name=participants,proto3" json:"participants,omitempty"`
-	LastMessage   *Message               `protobuf:"bytes,6,opt,name=last_message,json=lastMessage,proto3" json:"last_message,omitempty"`
-	UnreadCount   int32                  `protobuf:"varint,7,opt,name=unread_count,json=unreadCount,proto3" json:"unread_count,omitempty"`
-	CreatedAt     string                 `protobuf:"bytes,8,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt     string                 `protobuf:"bytes,9,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	state         protoimpl.MessageState    `protogen:"open.v1"`
+	Id            string                    `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Type          ConversationType          `protobuf:"varint,2,opt,name=type,proto3,enum=chat.ConversationType" json:"type,omitempty"`
+	Title         string                    `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
+	CreatedBy     string                    `protobuf:"bytes,4,opt,name=created_by,json=createdBy,proto3" json:"created_by,omitempty"`
+	Participants  []*Participant            `protobuf:"bytes,5,rep,name=participants,proto3" json:"participants,omitempty"`
+	LastMessage   *Message                  `protobuf:"bytes,6,opt,name=last_message,json=lastMessage,proto3" json:"last_message,omitempty"`
+	UnreadCount   int32                     `protobuf:"varint,7,opt,name=unread_count,json=unreadCount,proto3" json:"unread_count,omitempty"`
+	CreatedAt     string                    `protobuf:"bytes,8,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt     string                    `protobuf:"bytes,9,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	RequestStatus ConversationRequestStatus `protobuf:"varint,10,opt,name=request_status,json=requestStatus,proto3,enum=chat.ConversationRequestStatus" json:"request_status,omitempty"`
+	// The participant who started the thread as a request; empty when accepted.
+	RequestedBy   string `protobuf:"bytes,11,opt,name=requested_by,json=requestedBy,proto3" json:"requested_by,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Conversation) Reset() {
 	*x = Conversation{}
-	mi := &file_chat_proto_msgTypes[1]
+	mi := &file_proto_chat_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -171,7 +226,7 @@ func (x *Conversation) String() string {
 func (*Conversation) ProtoMessage() {}
 
 func (x *Conversation) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_proto_msgTypes[1]
+	mi := &file_proto_chat_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -184,7 +239,7 @@ func (x *Conversation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Conversation.ProtoReflect.Descriptor instead.
 func (*Conversation) Descriptor() ([]byte, []int) {
-	return file_chat_proto_rawDescGZIP(), []int{1}
+	return file_proto_chat_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *Conversation) GetId() string {
@@ -250,6 +305,20 @@ func (x *Conversation) GetUpdatedAt() string {
 	return ""
 }
 
+func (x *Conversation) GetRequestStatus() ConversationRequestStatus {
+	if x != nil {
+		return x.RequestStatus
+	}
+	return ConversationRequestStatus_CONVERSATION_REQUEST_STATUS_UNSPECIFIED
+}
+
+func (x *Conversation) GetRequestedBy() string {
+	if x != nil {
+		return x.RequestedBy
+	}
+	return ""
+}
+
 type Message struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	Id             string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -264,7 +333,7 @@ type Message struct {
 
 func (x *Message) Reset() {
 	*x = Message{}
-	mi := &file_chat_proto_msgTypes[2]
+	mi := &file_proto_chat_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -276,7 +345,7 @@ func (x *Message) String() string {
 func (*Message) ProtoMessage() {}
 
 func (x *Message) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_proto_msgTypes[2]
+	mi := &file_proto_chat_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -289,7 +358,7 @@ func (x *Message) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Message.ProtoReflect.Descriptor instead.
 func (*Message) Descriptor() ([]byte, []int) {
-	return file_chat_proto_rawDescGZIP(), []int{2}
+	return file_proto_chat_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *Message) GetId() string {
@@ -341,13 +410,17 @@ type CreateConversationRequest struct {
 	// one and reuse any existing thread between the same pair.
 	ParticipantIds []string `protobuf:"bytes,2,rep,name=participant_ids,json=participantIds,proto3" json:"participant_ids,omitempty"`
 	Title          string   `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Open the direct thread as a message request instead of an accepted
+	// conversation. The gateway decides this from the recipient's privacy and
+	// the follow graph; the chat service only records it.
+	AsRequest     bool `protobuf:"varint,4,opt,name=as_request,json=asRequest,proto3" json:"as_request,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CreateConversationRequest) Reset() {
 	*x = CreateConversationRequest{}
-	mi := &file_chat_proto_msgTypes[3]
+	mi := &file_proto_chat_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -359,7 +432,7 @@ func (x *CreateConversationRequest) String() string {
 func (*CreateConversationRequest) ProtoMessage() {}
 
 func (x *CreateConversationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_proto_msgTypes[3]
+	mi := &file_proto_chat_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -372,7 +445,7 @@ func (x *CreateConversationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateConversationRequest.ProtoReflect.Descriptor instead.
 func (*CreateConversationRequest) Descriptor() ([]byte, []int) {
-	return file_chat_proto_rawDescGZIP(), []int{3}
+	return file_proto_chat_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *CreateConversationRequest) GetCreatorId() string {
@@ -396,6 +469,13 @@ func (x *CreateConversationRequest) GetTitle() string {
 	return ""
 }
 
+func (x *CreateConversationRequest) GetAsRequest() bool {
+	if x != nil {
+		return x.AsRequest
+	}
+	return false
+}
+
 type GetConversationRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -407,7 +487,7 @@ type GetConversationRequest struct {
 
 func (x *GetConversationRequest) Reset() {
 	*x = GetConversationRequest{}
-	mi := &file_chat_proto_msgTypes[4]
+	mi := &file_proto_chat_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -419,7 +499,7 @@ func (x *GetConversationRequest) String() string {
 func (*GetConversationRequest) ProtoMessage() {}
 
 func (x *GetConversationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_proto_msgTypes[4]
+	mi := &file_proto_chat_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -432,7 +512,7 @@ func (x *GetConversationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetConversationRequest.ProtoReflect.Descriptor instead.
 func (*GetConversationRequest) Descriptor() ([]byte, []int) {
-	return file_chat_proto_rawDescGZIP(), []int{4}
+	return file_proto_chat_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *GetConversationRequest) GetId() string {
@@ -458,7 +538,7 @@ type ConversationResponse struct {
 
 func (x *ConversationResponse) Reset() {
 	*x = ConversationResponse{}
-	mi := &file_chat_proto_msgTypes[5]
+	mi := &file_proto_chat_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -470,7 +550,7 @@ func (x *ConversationResponse) String() string {
 func (*ConversationResponse) ProtoMessage() {}
 
 func (x *ConversationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_proto_msgTypes[5]
+	mi := &file_proto_chat_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -483,7 +563,7 @@ func (x *ConversationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConversationResponse.ProtoReflect.Descriptor instead.
 func (*ConversationResponse) Descriptor() ([]byte, []int) {
-	return file_chat_proto_rawDescGZIP(), []int{5}
+	return file_proto_chat_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ConversationResponse) GetConversation() *Conversation {
@@ -500,13 +580,15 @@ type ListConversationsRequest struct {
 	Cursor   string                 `protobuf:"bytes,3,opt,name=cursor,proto3" json:"cursor,omitempty"`
 	// Ids to drop, used by the gateway to hide blocked users' threads.
 	ExcludeUserIds []string `protobuf:"bytes,4,rep,name=exclude_user_ids,json=excludeUserIds,proto3" json:"exclude_user_ids,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Return incoming message requests instead of the normal inbox.
+	RequestsOnly  bool `protobuf:"varint,5,opt,name=requests_only,json=requestsOnly,proto3" json:"requests_only,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListConversationsRequest) Reset() {
 	*x = ListConversationsRequest{}
-	mi := &file_chat_proto_msgTypes[6]
+	mi := &file_proto_chat_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -518,7 +600,7 @@ func (x *ListConversationsRequest) String() string {
 func (*ListConversationsRequest) ProtoMessage() {}
 
 func (x *ListConversationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_proto_msgTypes[6]
+	mi := &file_proto_chat_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -531,7 +613,7 @@ func (x *ListConversationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListConversationsRequest.ProtoReflect.Descriptor instead.
 func (*ListConversationsRequest) Descriptor() ([]byte, []int) {
-	return file_chat_proto_rawDescGZIP(), []int{6}
+	return file_proto_chat_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ListConversationsRequest) GetViewerId() string {
@@ -562,19 +644,29 @@ func (x *ListConversationsRequest) GetExcludeUserIds() []string {
 	return nil
 }
 
+func (x *ListConversationsRequest) GetRequestsOnly() bool {
+	if x != nil {
+		return x.RequestsOnly
+	}
+	return false
+}
+
 type ListConversationsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Conversations []*Conversation        `protobuf:"bytes,1,rep,name=conversations,proto3" json:"conversations,omitempty"`
 	NextCursor    string                 `protobuf:"bytes,2,opt,name=next_cursor,json=nextCursor,proto3" json:"next_cursor,omitempty"`
 	HasMore       bool                   `protobuf:"varint,3,opt,name=has_more,json=hasMore,proto3" json:"has_more,omitempty"`
 	TotalUnread   int32                  `protobuf:"varint,4,opt,name=total_unread,json=totalUnread,proto3" json:"total_unread,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// Incoming requests waiting on the viewer across every page, so the client
+	// can badge the Requests tab without a second query.
+	PendingRequestCount int32 `protobuf:"varint,5,opt,name=pending_request_count,json=pendingRequestCount,proto3" json:"pending_request_count,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *ListConversationsResponse) Reset() {
 	*x = ListConversationsResponse{}
-	mi := &file_chat_proto_msgTypes[7]
+	mi := &file_proto_chat_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -586,7 +678,7 @@ func (x *ListConversationsResponse) String() string {
 func (*ListConversationsResponse) ProtoMessage() {}
 
 func (x *ListConversationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_proto_msgTypes[7]
+	mi := &file_proto_chat_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -599,7 +691,7 @@ func (x *ListConversationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListConversationsResponse.ProtoReflect.Descriptor instead.
 func (*ListConversationsResponse) Descriptor() ([]byte, []int) {
-	return file_chat_proto_rawDescGZIP(), []int{7}
+	return file_proto_chat_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ListConversationsResponse) GetConversations() []*Conversation {
@@ -630,6 +722,13 @@ func (x *ListConversationsResponse) GetTotalUnread() int32 {
 	return 0
 }
 
+func (x *ListConversationsResponse) GetPendingRequestCount() int32 {
+	if x != nil {
+		return x.PendingRequestCount
+	}
+	return 0
+}
+
 type SendMessageRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	ConversationId string                 `protobuf:"bytes,1,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"`
@@ -641,7 +740,7 @@ type SendMessageRequest struct {
 
 func (x *SendMessageRequest) Reset() {
 	*x = SendMessageRequest{}
-	mi := &file_chat_proto_msgTypes[8]
+	mi := &file_proto_chat_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -653,7 +752,7 @@ func (x *SendMessageRequest) String() string {
 func (*SendMessageRequest) ProtoMessage() {}
 
 func (x *SendMessageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_proto_msgTypes[8]
+	mi := &file_proto_chat_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -666,7 +765,7 @@ func (x *SendMessageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendMessageRequest.ProtoReflect.Descriptor instead.
 func (*SendMessageRequest) Descriptor() ([]byte, []int) {
-	return file_chat_proto_rawDescGZIP(), []int{8}
+	return file_proto_chat_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *SendMessageRequest) GetConversationId() string {
@@ -699,7 +798,7 @@ type SendMessageResponse struct {
 
 func (x *SendMessageResponse) Reset() {
 	*x = SendMessageResponse{}
-	mi := &file_chat_proto_msgTypes[9]
+	mi := &file_proto_chat_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -711,7 +810,7 @@ func (x *SendMessageResponse) String() string {
 func (*SendMessageResponse) ProtoMessage() {}
 
 func (x *SendMessageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_proto_msgTypes[9]
+	mi := &file_proto_chat_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -724,7 +823,7 @@ func (x *SendMessageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendMessageResponse.ProtoReflect.Descriptor instead.
 func (*SendMessageResponse) Descriptor() ([]byte, []int) {
-	return file_chat_proto_rawDescGZIP(), []int{9}
+	return file_proto_chat_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *SendMessageResponse) GetMessage() *Message {
@@ -746,7 +845,7 @@ type GetMessagesRequest struct {
 
 func (x *GetMessagesRequest) Reset() {
 	*x = GetMessagesRequest{}
-	mi := &file_chat_proto_msgTypes[10]
+	mi := &file_proto_chat_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -758,7 +857,7 @@ func (x *GetMessagesRequest) String() string {
 func (*GetMessagesRequest) ProtoMessage() {}
 
 func (x *GetMessagesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_proto_msgTypes[10]
+	mi := &file_proto_chat_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -771,7 +870,7 @@ func (x *GetMessagesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMessagesRequest.ProtoReflect.Descriptor instead.
 func (*GetMessagesRequest) Descriptor() ([]byte, []int) {
-	return file_chat_proto_rawDescGZIP(), []int{10}
+	return file_proto_chat_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GetMessagesRequest) GetConversationId() string {
@@ -813,7 +912,7 @@ type GetMessagesResponse struct {
 
 func (x *GetMessagesResponse) Reset() {
 	*x = GetMessagesResponse{}
-	mi := &file_chat_proto_msgTypes[11]
+	mi := &file_proto_chat_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -825,7 +924,7 @@ func (x *GetMessagesResponse) String() string {
 func (*GetMessagesResponse) ProtoMessage() {}
 
 func (x *GetMessagesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_proto_msgTypes[11]
+	mi := &file_proto_chat_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -838,7 +937,7 @@ func (x *GetMessagesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMessagesResponse.ProtoReflect.Descriptor instead.
 func (*GetMessagesResponse) Descriptor() ([]byte, []int) {
-	return file_chat_proto_rawDescGZIP(), []int{11}
+	return file_proto_chat_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *GetMessagesResponse) GetMessages() []*Message {
@@ -872,7 +971,7 @@ type MarkReadRequest struct {
 
 func (x *MarkReadRequest) Reset() {
 	*x = MarkReadRequest{}
-	mi := &file_chat_proto_msgTypes[12]
+	mi := &file_proto_chat_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -884,7 +983,7 @@ func (x *MarkReadRequest) String() string {
 func (*MarkReadRequest) ProtoMessage() {}
 
 func (x *MarkReadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_proto_msgTypes[12]
+	mi := &file_proto_chat_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -897,7 +996,7 @@ func (x *MarkReadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkReadRequest.ProtoReflect.Descriptor instead.
 func (*MarkReadRequest) Descriptor() ([]byte, []int) {
-	return file_chat_proto_rawDescGZIP(), []int{12}
+	return file_proto_chat_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *MarkReadRequest) GetConversationId() string {
@@ -924,7 +1023,7 @@ type MarkReadResponse struct {
 
 func (x *MarkReadResponse) Reset() {
 	*x = MarkReadResponse{}
-	mi := &file_chat_proto_msgTypes[13]
+	mi := &file_proto_chat_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -936,7 +1035,7 @@ func (x *MarkReadResponse) String() string {
 func (*MarkReadResponse) ProtoMessage() {}
 
 func (x *MarkReadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_proto_msgTypes[13]
+	mi := &file_proto_chat_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -949,7 +1048,7 @@ func (x *MarkReadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkReadResponse.ProtoReflect.Descriptor instead.
 func (*MarkReadResponse) Descriptor() ([]byte, []int) {
-	return file_chat_proto_rawDescGZIP(), []int{13}
+	return file_proto_chat_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *MarkReadResponse) GetSuccess() bool {
@@ -977,7 +1076,7 @@ type TypingRequest struct {
 
 func (x *TypingRequest) Reset() {
 	*x = TypingRequest{}
-	mi := &file_chat_proto_msgTypes[14]
+	mi := &file_proto_chat_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -989,7 +1088,7 @@ func (x *TypingRequest) String() string {
 func (*TypingRequest) ProtoMessage() {}
 
 func (x *TypingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_proto_msgTypes[14]
+	mi := &file_proto_chat_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1002,7 +1101,7 @@ func (x *TypingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TypingRequest.ProtoReflect.Descriptor instead.
 func (*TypingRequest) Descriptor() ([]byte, []int) {
-	return file_chat_proto_rawDescGZIP(), []int{14}
+	return file_proto_chat_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *TypingRequest) GetConversationId() string {
@@ -1036,7 +1135,7 @@ type TypingResponse struct {
 
 func (x *TypingResponse) Reset() {
 	*x = TypingResponse{}
-	mi := &file_chat_proto_msgTypes[15]
+	mi := &file_proto_chat_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1048,7 +1147,7 @@ func (x *TypingResponse) String() string {
 func (*TypingResponse) ProtoMessage() {}
 
 func (x *TypingResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_proto_msgTypes[15]
+	mi := &file_proto_chat_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1061,7 +1160,7 @@ func (x *TypingResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TypingResponse.ProtoReflect.Descriptor instead.
 func (*TypingResponse) Descriptor() ([]byte, []int) {
-	return file_chat_proto_rawDescGZIP(), []int{15}
+	return file_proto_chat_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *TypingResponse) GetTypingUserIds() []string {
@@ -1082,7 +1181,7 @@ type DeleteMessageRequest struct {
 
 func (x *DeleteMessageRequest) Reset() {
 	*x = DeleteMessageRequest{}
-	mi := &file_chat_proto_msgTypes[16]
+	mi := &file_proto_chat_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1094,7 +1193,7 @@ func (x *DeleteMessageRequest) String() string {
 func (*DeleteMessageRequest) ProtoMessage() {}
 
 func (x *DeleteMessageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_proto_msgTypes[16]
+	mi := &file_proto_chat_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1107,7 +1206,7 @@ func (x *DeleteMessageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteMessageRequest.ProtoReflect.Descriptor instead.
 func (*DeleteMessageRequest) Descriptor() ([]byte, []int) {
-	return file_chat_proto_rawDescGZIP(), []int{16}
+	return file_proto_chat_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *DeleteMessageRequest) GetMessageId() string {
@@ -1133,7 +1232,7 @@ type DeleteMessageResponse struct {
 
 func (x *DeleteMessageResponse) Reset() {
 	*x = DeleteMessageResponse{}
-	mi := &file_chat_proto_msgTypes[17]
+	mi := &file_proto_chat_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1145,7 +1244,7 @@ func (x *DeleteMessageResponse) String() string {
 func (*DeleteMessageResponse) ProtoMessage() {}
 
 func (x *DeleteMessageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_proto_msgTypes[17]
+	mi := &file_proto_chat_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1158,7 +1257,7 @@ func (x *DeleteMessageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteMessageResponse.ProtoReflect.Descriptor instead.
 func (*DeleteMessageResponse) Descriptor() ([]byte, []int) {
-	return file_chat_proto_rawDescGZIP(), []int{17}
+	return file_proto_chat_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *DeleteMessageResponse) GetMessage() string {
@@ -1177,7 +1276,7 @@ type HeartbeatRequest struct {
 
 func (x *HeartbeatRequest) Reset() {
 	*x = HeartbeatRequest{}
-	mi := &file_chat_proto_msgTypes[18]
+	mi := &file_proto_chat_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1189,7 +1288,7 @@ func (x *HeartbeatRequest) String() string {
 func (*HeartbeatRequest) ProtoMessage() {}
 
 func (x *HeartbeatRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_proto_msgTypes[18]
+	mi := &file_proto_chat_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1202,7 +1301,7 @@ func (x *HeartbeatRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HeartbeatRequest.ProtoReflect.Descriptor instead.
 func (*HeartbeatRequest) Descriptor() ([]byte, []int) {
-	return file_chat_proto_rawDescGZIP(), []int{18}
+	return file_proto_chat_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *HeartbeatRequest) GetUserId() string {
@@ -1221,7 +1320,7 @@ type GetPresenceRequest struct {
 
 func (x *GetPresenceRequest) Reset() {
 	*x = GetPresenceRequest{}
-	mi := &file_chat_proto_msgTypes[19]
+	mi := &file_proto_chat_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1233,7 +1332,7 @@ func (x *GetPresenceRequest) String() string {
 func (*GetPresenceRequest) ProtoMessage() {}
 
 func (x *GetPresenceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_proto_msgTypes[19]
+	mi := &file_proto_chat_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1246,7 +1345,7 @@ func (x *GetPresenceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPresenceRequest.ProtoReflect.Descriptor instead.
 func (*GetPresenceRequest) Descriptor() ([]byte, []int) {
-	return file_chat_proto_rawDescGZIP(), []int{19}
+	return file_proto_chat_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *GetPresenceRequest) GetUserIds() []string {
@@ -1266,7 +1365,7 @@ type PresenceResponse struct {
 
 func (x *PresenceResponse) Reset() {
 	*x = PresenceResponse{}
-	mi := &file_chat_proto_msgTypes[20]
+	mi := &file_proto_chat_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1278,7 +1377,7 @@ func (x *PresenceResponse) String() string {
 func (*PresenceResponse) ProtoMessage() {}
 
 func (x *PresenceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chat_proto_msgTypes[20]
+	mi := &file_proto_chat_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1291,7 +1390,7 @@ func (x *PresenceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PresenceResponse.ProtoReflect.Descriptor instead.
 func (*PresenceResponse) Descriptor() ([]byte, []int) {
-	return file_chat_proto_rawDescGZIP(), []int{20}
+	return file_proto_chat_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *PresenceResponse) GetPresence() map[string]int64 {
@@ -1301,18 +1400,210 @@ func (x *PresenceResponse) GetPresence() map[string]int64 {
 	return nil
 }
 
-var File_chat_proto protoreflect.FileDescriptor
+type AcceptMessageRequestRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	ConversationId string                 `protobuf:"bytes,1,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"`
+	// Must be a recipient of the request, never its author.
+	UserId        string `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
 
-const file_chat_proto_rawDesc = "" +
+func (x *AcceptMessageRequestRequest) Reset() {
+	*x = AcceptMessageRequestRequest{}
+	mi := &file_proto_chat_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AcceptMessageRequestRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AcceptMessageRequestRequest) ProtoMessage() {}
+
+func (x *AcceptMessageRequestRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_chat_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AcceptMessageRequestRequest.ProtoReflect.Descriptor instead.
+func (*AcceptMessageRequestRequest) Descriptor() ([]byte, []int) {
+	return file_proto_chat_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *AcceptMessageRequestRequest) GetConversationId() string {
+	if x != nil {
+		return x.ConversationId
+	}
+	return ""
+}
+
+func (x *AcceptMessageRequestRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+type AcceptMessageRequestResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Conversation  *Conversation          `protobuf:"bytes,1,opt,name=conversation,proto3" json:"conversation,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AcceptMessageRequestResponse) Reset() {
+	*x = AcceptMessageRequestResponse{}
+	mi := &file_proto_chat_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AcceptMessageRequestResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AcceptMessageRequestResponse) ProtoMessage() {}
+
+func (x *AcceptMessageRequestResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_chat_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AcceptMessageRequestResponse.ProtoReflect.Descriptor instead.
+func (*AcceptMessageRequestResponse) Descriptor() ([]byte, []int) {
+	return file_proto_chat_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *AcceptMessageRequestResponse) GetConversation() *Conversation {
+	if x != nil {
+		return x.Conversation
+	}
+	return nil
+}
+
+type RejectMessageRequestRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	ConversationId string                 `protobuf:"bytes,1,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"`
+	UserId         string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *RejectMessageRequestRequest) Reset() {
+	*x = RejectMessageRequestRequest{}
+	mi := &file_proto_chat_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RejectMessageRequestRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RejectMessageRequestRequest) ProtoMessage() {}
+
+func (x *RejectMessageRequestRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_chat_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RejectMessageRequestRequest.ProtoReflect.Descriptor instead.
+func (*RejectMessageRequestRequest) Descriptor() ([]byte, []int) {
+	return file_proto_chat_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *RejectMessageRequestRequest) GetConversationId() string {
+	if x != nil {
+		return x.ConversationId
+	}
+	return ""
+}
+
+func (x *RejectMessageRequestRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+type RejectMessageRequestResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Message       string                 `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RejectMessageRequestResponse) Reset() {
+	*x = RejectMessageRequestResponse{}
+	mi := &file_proto_chat_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RejectMessageRequestResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RejectMessageRequestResponse) ProtoMessage() {}
+
+func (x *RejectMessageRequestResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_chat_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RejectMessageRequestResponse.ProtoReflect.Descriptor instead.
+func (*RejectMessageRequestResponse) Descriptor() ([]byte, []int) {
+	return file_proto_chat_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *RejectMessageRequestResponse) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+var File_proto_chat_proto protoreflect.FileDescriptor
+
+const file_proto_chat_proto_rawDesc = "" +
 	"\n" +
-	"\n" +
-	"chat.proto\x12\x04chat\"\x87\x01\n" +
+	"\x10proto/chat.proto\x12\x04chat\"\x87\x01\n" +
 	"\vParticipant\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1a\n" +
 	"\busername\x18\x02 \x01(\tR\busername\x12!\n" +
 	"\fdisplay_name\x18\x03 \x01(\tR\vdisplayName\x12 \n" +
 	"\flast_read_at\x18\x04 \x01(\tR\n" +
-	"lastReadAt\"\xc9\x02\n" +
+	"lastReadAt\"\xb4\x03\n" +
 	"\fConversation\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12*\n" +
 	"\x04type\x18\x02 \x01(\x0e2\x16.chat.ConversationTypeR\x04type\x12\x14\n" +
@@ -1325,7 +1616,10 @@ const file_chat_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\b \x01(\tR\tcreatedAt\x12\x1d\n" +
 	"\n" +
-	"updated_at\x18\t \x01(\tR\tupdatedAt\"\xb7\x01\n" +
+	"updated_at\x18\t \x01(\tR\tupdatedAt\x12F\n" +
+	"\x0erequest_status\x18\n" +
+	" \x01(\x0e2\x1f.chat.ConversationRequestStatusR\rrequestStatus\x12!\n" +
+	"\frequested_by\x18\v \x01(\tR\vrequestedBy\"\xb7\x01\n" +
 	"\aMessage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12'\n" +
 	"\x0fconversation_id\x18\x02 \x01(\tR\x0econversationId\x12\x1b\n" +
@@ -1334,28 +1628,32 @@ const file_chat_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x05 \x01(\tR\tcreatedAt\x12\x1d\n" +
 	"\n" +
-	"is_deleted\x18\x06 \x01(\bR\tisDeleted\"y\n" +
+	"is_deleted\x18\x06 \x01(\bR\tisDeleted\"\x98\x01\n" +
 	"\x19CreateConversationRequest\x12\x1d\n" +
 	"\n" +
 	"creator_id\x18\x01 \x01(\tR\tcreatorId\x12'\n" +
 	"\x0fparticipant_ids\x18\x02 \x03(\tR\x0eparticipantIds\x12\x14\n" +
-	"\x05title\x18\x03 \x01(\tR\x05title\"E\n" +
+	"\x05title\x18\x03 \x01(\tR\x05title\x12\x1d\n" +
+	"\n" +
+	"as_request\x18\x04 \x01(\bR\tasRequest\"E\n" +
 	"\x16GetConversationRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\tviewer_id\x18\x02 \x01(\tR\bviewerId\"N\n" +
 	"\x14ConversationResponse\x126\n" +
-	"\fconversation\x18\x01 \x01(\v2\x12.chat.ConversationR\fconversation\"\x8f\x01\n" +
+	"\fconversation\x18\x01 \x01(\v2\x12.chat.ConversationR\fconversation\"\xb4\x01\n" +
 	"\x18ListConversationsRequest\x12\x1b\n" +
 	"\tviewer_id\x18\x01 \x01(\tR\bviewerId\x12\x14\n" +
 	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12\x16\n" +
 	"\x06cursor\x18\x03 \x01(\tR\x06cursor\x12(\n" +
-	"\x10exclude_user_ids\x18\x04 \x03(\tR\x0eexcludeUserIds\"\xb4\x01\n" +
+	"\x10exclude_user_ids\x18\x04 \x03(\tR\x0eexcludeUserIds\x12#\n" +
+	"\rrequests_only\x18\x05 \x01(\bR\frequestsOnly\"\xe8\x01\n" +
 	"\x19ListConversationsResponse\x128\n" +
 	"\rconversations\x18\x01 \x03(\v2\x12.chat.ConversationR\rconversations\x12\x1f\n" +
 	"\vnext_cursor\x18\x02 \x01(\tR\n" +
 	"nextCursor\x12\x19\n" +
 	"\bhas_more\x18\x03 \x01(\bR\ahasMore\x12!\n" +
-	"\ftotal_unread\x18\x04 \x01(\x05R\vtotalUnread\"t\n" +
+	"\ftotal_unread\x18\x04 \x01(\x05R\vtotalUnread\x122\n" +
+	"\x15pending_request_count\x18\x05 \x01(\x05R\x13pendingRequestCount\"t\n" +
 	"\x12SendMessageRequest\x12'\n" +
 	"\x0fconversation_id\x18\x01 \x01(\tR\x0econversationId\x12\x1b\n" +
 	"\tsender_id\x18\x02 \x01(\tR\bsenderId\x12\x18\n" +
@@ -1399,11 +1697,25 @@ const file_chat_proto_rawDesc = "" +
 	"\bpresence\x18\x01 \x03(\v2$.chat.PresenceResponse.PresenceEntryR\bpresence\x1a;\n" +
 	"\rPresenceEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\x03R\x05value:\x028\x01*p\n" +
+	"\x05value\x18\x02 \x01(\x03R\x05value:\x028\x01\"_\n" +
+	"\x1bAcceptMessageRequestRequest\x12'\n" +
+	"\x0fconversation_id\x18\x01 \x01(\tR\x0econversationId\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\"V\n" +
+	"\x1cAcceptMessageRequestResponse\x126\n" +
+	"\fconversation\x18\x01 \x01(\v2\x12.chat.ConversationR\fconversation\"_\n" +
+	"\x1bRejectMessageRequestRequest\x12'\n" +
+	"\x0fconversation_id\x18\x01 \x01(\tR\x0econversationId\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\"8\n" +
+	"\x1cRejectMessageRequestResponse\x12\x18\n" +
+	"\amessage\x18\x01 \x01(\tR\amessage*p\n" +
 	"\x10ConversationType\x12!\n" +
 	"\x1dCONVERSATION_TYPE_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18CONVERSATION_TYPE_DIRECT\x10\x01\x12\x1b\n" +
-	"\x17CONVERSATION_TYPE_GROUP\x10\x022\xc3\x05\n" +
+	"\x17CONVERSATION_TYPE_GROUP\x10\x02*\x9d\x01\n" +
+	"\x19ConversationRequestStatus\x12+\n" +
+	"'CONVERSATION_REQUEST_STATUS_UNSPECIFIED\x10\x00\x12(\n" +
+	"$CONVERSATION_REQUEST_STATUS_ACCEPTED\x10\x01\x12)\n" +
+	"%CONVERSATION_REQUEST_STATUS_REQUESTED\x10\x022\x81\a\n" +
 	"\vChatService\x12Q\n" +
 	"\x12CreateConversation\x12\x1f.chat.CreateConversationRequest\x1a\x1a.chat.ConversationResponse\x12K\n" +
 	"\x0fGetConversation\x12\x1c.chat.GetConversationRequest\x1a\x1a.chat.ConversationResponse\x12T\n" +
@@ -1414,104 +1726,117 @@ const file_chat_proto_rawDesc = "" +
 	"\x06Typing\x12\x13.chat.TypingRequest\x1a\x14.chat.TypingResponse\x12H\n" +
 	"\rDeleteMessage\x12\x1a.chat.DeleteMessageRequest\x1a\x1b.chat.DeleteMessageResponse\x12;\n" +
 	"\tHeartbeat\x12\x16.chat.HeartbeatRequest\x1a\x16.chat.PresenceResponse\x12?\n" +
-	"\vGetPresence\x12\x18.chat.GetPresenceRequest\x1a\x16.chat.PresenceResponseB*Z(github.com/chetansachan/socialflow/protob\x06proto3"
+	"\vGetPresence\x12\x18.chat.GetPresenceRequest\x1a\x16.chat.PresenceResponse\x12]\n" +
+	"\x14AcceptMessageRequest\x12!.chat.AcceptMessageRequestRequest\x1a\".chat.AcceptMessageRequestResponse\x12]\n" +
+	"\x14RejectMessageRequest\x12!.chat.RejectMessageRequestRequest\x1a\".chat.RejectMessageRequestResponseB*Z(github.com/chetansachan/socialflow/protob\x06proto3"
 
 var (
-	file_chat_proto_rawDescOnce sync.Once
-	file_chat_proto_rawDescData []byte
+	file_proto_chat_proto_rawDescOnce sync.Once
+	file_proto_chat_proto_rawDescData []byte
 )
 
-func file_chat_proto_rawDescGZIP() []byte {
-	file_chat_proto_rawDescOnce.Do(func() {
-		file_chat_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_chat_proto_rawDesc), len(file_chat_proto_rawDesc)))
+func file_proto_chat_proto_rawDescGZIP() []byte {
+	file_proto_chat_proto_rawDescOnce.Do(func() {
+		file_proto_chat_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_proto_chat_proto_rawDesc), len(file_proto_chat_proto_rawDesc)))
 	})
-	return file_chat_proto_rawDescData
+	return file_proto_chat_proto_rawDescData
 }
 
-var file_chat_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_chat_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
-var file_chat_proto_goTypes = []any{
-	(ConversationType)(0),             // 0: chat.ConversationType
-	(*Participant)(nil),               // 1: chat.Participant
-	(*Conversation)(nil),              // 2: chat.Conversation
-	(*Message)(nil),                   // 3: chat.Message
-	(*CreateConversationRequest)(nil), // 4: chat.CreateConversationRequest
-	(*GetConversationRequest)(nil),    // 5: chat.GetConversationRequest
-	(*ConversationResponse)(nil),      // 6: chat.ConversationResponse
-	(*ListConversationsRequest)(nil),  // 7: chat.ListConversationsRequest
-	(*ListConversationsResponse)(nil), // 8: chat.ListConversationsResponse
-	(*SendMessageRequest)(nil),        // 9: chat.SendMessageRequest
-	(*SendMessageResponse)(nil),       // 10: chat.SendMessageResponse
-	(*GetMessagesRequest)(nil),        // 11: chat.GetMessagesRequest
-	(*GetMessagesResponse)(nil),       // 12: chat.GetMessagesResponse
-	(*MarkReadRequest)(nil),           // 13: chat.MarkReadRequest
-	(*MarkReadResponse)(nil),          // 14: chat.MarkReadResponse
-	(*TypingRequest)(nil),             // 15: chat.TypingRequest
-	(*TypingResponse)(nil),            // 16: chat.TypingResponse
-	(*DeleteMessageRequest)(nil),      // 17: chat.DeleteMessageRequest
-	(*DeleteMessageResponse)(nil),     // 18: chat.DeleteMessageResponse
-	(*HeartbeatRequest)(nil),          // 19: chat.HeartbeatRequest
-	(*GetPresenceRequest)(nil),        // 20: chat.GetPresenceRequest
-	(*PresenceResponse)(nil),          // 21: chat.PresenceResponse
-	nil,                               // 22: chat.PresenceResponse.PresenceEntry
+var file_proto_chat_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_proto_chat_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
+var file_proto_chat_proto_goTypes = []any{
+	(ConversationType)(0),                // 0: chat.ConversationType
+	(ConversationRequestStatus)(0),       // 1: chat.ConversationRequestStatus
+	(*Participant)(nil),                  // 2: chat.Participant
+	(*Conversation)(nil),                 // 3: chat.Conversation
+	(*Message)(nil),                      // 4: chat.Message
+	(*CreateConversationRequest)(nil),    // 5: chat.CreateConversationRequest
+	(*GetConversationRequest)(nil),       // 6: chat.GetConversationRequest
+	(*ConversationResponse)(nil),         // 7: chat.ConversationResponse
+	(*ListConversationsRequest)(nil),     // 8: chat.ListConversationsRequest
+	(*ListConversationsResponse)(nil),    // 9: chat.ListConversationsResponse
+	(*SendMessageRequest)(nil),           // 10: chat.SendMessageRequest
+	(*SendMessageResponse)(nil),          // 11: chat.SendMessageResponse
+	(*GetMessagesRequest)(nil),           // 12: chat.GetMessagesRequest
+	(*GetMessagesResponse)(nil),          // 13: chat.GetMessagesResponse
+	(*MarkReadRequest)(nil),              // 14: chat.MarkReadRequest
+	(*MarkReadResponse)(nil),             // 15: chat.MarkReadResponse
+	(*TypingRequest)(nil),                // 16: chat.TypingRequest
+	(*TypingResponse)(nil),               // 17: chat.TypingResponse
+	(*DeleteMessageRequest)(nil),         // 18: chat.DeleteMessageRequest
+	(*DeleteMessageResponse)(nil),        // 19: chat.DeleteMessageResponse
+	(*HeartbeatRequest)(nil),             // 20: chat.HeartbeatRequest
+	(*GetPresenceRequest)(nil),           // 21: chat.GetPresenceRequest
+	(*PresenceResponse)(nil),             // 22: chat.PresenceResponse
+	(*AcceptMessageRequestRequest)(nil),  // 23: chat.AcceptMessageRequestRequest
+	(*AcceptMessageRequestResponse)(nil), // 24: chat.AcceptMessageRequestResponse
+	(*RejectMessageRequestRequest)(nil),  // 25: chat.RejectMessageRequestRequest
+	(*RejectMessageRequestResponse)(nil), // 26: chat.RejectMessageRequestResponse
+	nil,                                  // 27: chat.PresenceResponse.PresenceEntry
 }
-var file_chat_proto_depIdxs = []int32{
+var file_proto_chat_proto_depIdxs = []int32{
 	0,  // 0: chat.Conversation.type:type_name -> chat.ConversationType
-	1,  // 1: chat.Conversation.participants:type_name -> chat.Participant
-	3,  // 2: chat.Conversation.last_message:type_name -> chat.Message
-	2,  // 3: chat.ConversationResponse.conversation:type_name -> chat.Conversation
-	2,  // 4: chat.ListConversationsResponse.conversations:type_name -> chat.Conversation
-	3,  // 5: chat.SendMessageResponse.message:type_name -> chat.Message
-	3,  // 6: chat.GetMessagesResponse.messages:type_name -> chat.Message
-	22, // 7: chat.PresenceResponse.presence:type_name -> chat.PresenceResponse.PresenceEntry
-	4,  // 8: chat.ChatService.CreateConversation:input_type -> chat.CreateConversationRequest
-	5,  // 9: chat.ChatService.GetConversation:input_type -> chat.GetConversationRequest
-	7,  // 10: chat.ChatService.ListConversations:input_type -> chat.ListConversationsRequest
-	9,  // 11: chat.ChatService.SendMessage:input_type -> chat.SendMessageRequest
-	11, // 12: chat.ChatService.GetMessages:input_type -> chat.GetMessagesRequest
-	13, // 13: chat.ChatService.MarkRead:input_type -> chat.MarkReadRequest
-	15, // 14: chat.ChatService.Typing:input_type -> chat.TypingRequest
-	17, // 15: chat.ChatService.DeleteMessage:input_type -> chat.DeleteMessageRequest
-	19, // 16: chat.ChatService.Heartbeat:input_type -> chat.HeartbeatRequest
-	20, // 17: chat.ChatService.GetPresence:input_type -> chat.GetPresenceRequest
-	6,  // 18: chat.ChatService.CreateConversation:output_type -> chat.ConversationResponse
-	6,  // 19: chat.ChatService.GetConversation:output_type -> chat.ConversationResponse
-	8,  // 20: chat.ChatService.ListConversations:output_type -> chat.ListConversationsResponse
-	10, // 21: chat.ChatService.SendMessage:output_type -> chat.SendMessageResponse
-	12, // 22: chat.ChatService.GetMessages:output_type -> chat.GetMessagesResponse
-	14, // 23: chat.ChatService.MarkRead:output_type -> chat.MarkReadResponse
-	16, // 24: chat.ChatService.Typing:output_type -> chat.TypingResponse
-	18, // 25: chat.ChatService.DeleteMessage:output_type -> chat.DeleteMessageResponse
-	21, // 26: chat.ChatService.Heartbeat:output_type -> chat.PresenceResponse
-	21, // 27: chat.ChatService.GetPresence:output_type -> chat.PresenceResponse
-	18, // [18:28] is the sub-list for method output_type
-	8,  // [8:18] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	2,  // 1: chat.Conversation.participants:type_name -> chat.Participant
+	4,  // 2: chat.Conversation.last_message:type_name -> chat.Message
+	1,  // 3: chat.Conversation.request_status:type_name -> chat.ConversationRequestStatus
+	3,  // 4: chat.ConversationResponse.conversation:type_name -> chat.Conversation
+	3,  // 5: chat.ListConversationsResponse.conversations:type_name -> chat.Conversation
+	4,  // 6: chat.SendMessageResponse.message:type_name -> chat.Message
+	4,  // 7: chat.GetMessagesResponse.messages:type_name -> chat.Message
+	27, // 8: chat.PresenceResponse.presence:type_name -> chat.PresenceResponse.PresenceEntry
+	3,  // 9: chat.AcceptMessageRequestResponse.conversation:type_name -> chat.Conversation
+	5,  // 10: chat.ChatService.CreateConversation:input_type -> chat.CreateConversationRequest
+	6,  // 11: chat.ChatService.GetConversation:input_type -> chat.GetConversationRequest
+	8,  // 12: chat.ChatService.ListConversations:input_type -> chat.ListConversationsRequest
+	10, // 13: chat.ChatService.SendMessage:input_type -> chat.SendMessageRequest
+	12, // 14: chat.ChatService.GetMessages:input_type -> chat.GetMessagesRequest
+	14, // 15: chat.ChatService.MarkRead:input_type -> chat.MarkReadRequest
+	16, // 16: chat.ChatService.Typing:input_type -> chat.TypingRequest
+	18, // 17: chat.ChatService.DeleteMessage:input_type -> chat.DeleteMessageRequest
+	20, // 18: chat.ChatService.Heartbeat:input_type -> chat.HeartbeatRequest
+	21, // 19: chat.ChatService.GetPresence:input_type -> chat.GetPresenceRequest
+	23, // 20: chat.ChatService.AcceptMessageRequest:input_type -> chat.AcceptMessageRequestRequest
+	25, // 21: chat.ChatService.RejectMessageRequest:input_type -> chat.RejectMessageRequestRequest
+	7,  // 22: chat.ChatService.CreateConversation:output_type -> chat.ConversationResponse
+	7,  // 23: chat.ChatService.GetConversation:output_type -> chat.ConversationResponse
+	9,  // 24: chat.ChatService.ListConversations:output_type -> chat.ListConversationsResponse
+	11, // 25: chat.ChatService.SendMessage:output_type -> chat.SendMessageResponse
+	13, // 26: chat.ChatService.GetMessages:output_type -> chat.GetMessagesResponse
+	15, // 27: chat.ChatService.MarkRead:output_type -> chat.MarkReadResponse
+	17, // 28: chat.ChatService.Typing:output_type -> chat.TypingResponse
+	19, // 29: chat.ChatService.DeleteMessage:output_type -> chat.DeleteMessageResponse
+	22, // 30: chat.ChatService.Heartbeat:output_type -> chat.PresenceResponse
+	22, // 31: chat.ChatService.GetPresence:output_type -> chat.PresenceResponse
+	24, // 32: chat.ChatService.AcceptMessageRequest:output_type -> chat.AcceptMessageRequestResponse
+	26, // 33: chat.ChatService.RejectMessageRequest:output_type -> chat.RejectMessageRequestResponse
+	22, // [22:34] is the sub-list for method output_type
+	10, // [10:22] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
-func init() { file_chat_proto_init() }
-func file_chat_proto_init() {
-	if File_chat_proto != nil {
+func init() { file_proto_chat_proto_init() }
+func file_proto_chat_proto_init() {
+	if File_proto_chat_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chat_proto_rawDesc), len(file_chat_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   22,
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_chat_proto_rawDesc), len(file_proto_chat_proto_rawDesc)),
+			NumEnums:      2,
+			NumMessages:   26,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
-		GoTypes:           file_chat_proto_goTypes,
-		DependencyIndexes: file_chat_proto_depIdxs,
-		EnumInfos:         file_chat_proto_enumTypes,
-		MessageInfos:      file_chat_proto_msgTypes,
+		GoTypes:           file_proto_chat_proto_goTypes,
+		DependencyIndexes: file_proto_chat_proto_depIdxs,
+		EnumInfos:         file_proto_chat_proto_enumTypes,
+		MessageInfos:      file_proto_chat_proto_msgTypes,
 	}.Build()
-	File_chat_proto = out.File
-	file_chat_proto_goTypes = nil
-	file_chat_proto_depIdxs = nil
+	File_proto_chat_proto = out.File
+	file_proto_chat_proto_goTypes = nil
+	file_proto_chat_proto_depIdxs = nil
 }

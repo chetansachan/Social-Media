@@ -3,7 +3,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { gql, operations } from "@/lib/graphql/client";
 import { useSession } from "@/lib/providers/session-provider";
-import type { FollowCounts, FollowStatus, Post, User } from "@/lib/types";
+import type {
+  FollowCounts,
+  FollowRelation,
+  FollowStatus,
+  Post,
+  User,
+} from "@/lib/types";
 
 export const profileKeys = {
   user: (username: string) => ["profile", "user", username] as const,
@@ -11,6 +17,7 @@ export const profileKeys = {
   counts: (userId: string) => ["profile", "counts", userId] as const,
   follow: (viewerId: string, targetId: string) =>
     ["profile", "follow", viewerId, targetId] as const,
+  requests: (userId: string) => ["profile", "requests", userId] as const,
 };
 
 export function useProfile(username: string, enabled = true) {
@@ -51,10 +58,10 @@ export function useUpdateProfile() {
   });
 }
 
-export function useAuthorPosts(userId: string | undefined) {
+export function useAuthorPosts(userId: string | undefined, enabled = true) {
   return useQuery({
     queryKey: profileKeys.posts(userId ?? ""),
-    enabled: Boolean(userId),
+    enabled: Boolean(userId) && enabled,
     queryFn: async ({ signal }) => {
       const data = await gql<{ getAllPost: Post[] }>(
         operations.postsByAuthor,
@@ -143,6 +150,9 @@ export function useToggleFollow(targetId: string | undefined) {
 
       queryClient.setQueryData<FollowStatus>(followKey, {
         isFollowing: nextFollowing,
+        // Following directly settles any request of ours that was pending.
+        isRequested: false,
+        followedBy: previousStatus?.followedBy ?? false,
       });
       if (previousCounts) {
         queryClient.setQueryData<FollowCounts>(countsKey, {
@@ -169,6 +179,136 @@ export function useToggleFollow(targetId: string | undefined) {
         void queryClient.invalidateQueries({ queryKey: context.followKey });
         void queryClient.invalidateQueries({ queryKey: context.countsKey });
       }
+      void queryClient.invalidateQueries({ queryKey: ["feed"] });
+    },
+  });
+}
+
+/** People this user follows, hydrated. The picker's default list. */
+export function useFollowingUsers(userId: string | undefined, limit = 30) {
+  return useQuery({
+    queryKey: ["profile", "following", userId ?? "", limit] as const,
+    enabled: Boolean(userId),
+    queryFn: async ({ signal }) => {
+      const data = await gql<{ getFollowingUsers: User[] }>(
+        operations.followingUsers,
+        { userId, limit },
+        signal,
+      );
+      return data.getFollowingUsers;
+    },
+    staleTime: 60_000,
+  });
+}
+
+/**
+ * Batch follow state for a page of people. One request no matter how many rows
+ * the picker shows; the viewer id comes from the session, never from the page.
+ */
+export function useFollowRelations(userIds: string[]) {
+  const { user } = useSession();
+  const ids = Array.from(new Set(userIds)).sort();
+
+  return useQuery({
+    queryKey: ["profile", "relations", user?.id ?? "", ids.join(",")] as const,
+    enabled: Boolean(user && ids.length > 0),
+    queryFn: async ({ signal }) => {
+      const data = await gql<{ getFollowRelations: FollowRelation[] }>(
+        operations.followRelations,
+        { viewerId: user!.id, userIds: ids },
+        signal,
+      );
+      return data.getFollowRelations;
+    },
+    staleTime: 30_000,
+  });
+}
+
+/** Pending requests waiting on this user. Only the recipient may read them. */
+export function useFollowRequests(userId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: profileKeys.requests(userId ?? ""),
+    enabled: Boolean(userId) && enabled,
+    queryFn: async ({ signal }) => {
+      const data = await gql<{ getFollowRequests: User[] }>(
+        operations.followRequests,
+        { userId },
+        signal,
+      );
+      return data.getFollowRequests;
+    },
+  });
+}
+
+/**
+ * Send or withdraw a follow request. The button flips immediately (pending),
+ * and the server confirms; counts stay untouched until the request is accepted.
+ */
+export function useRequestFollow(targetId: string | undefined) {
+  const queryClient = useQueryClient();
+  const { user } = useSession();
+
+  return useMutation({
+    mutationFn: async (nextRequested: boolean) => {
+      if (!user || !targetId) throw new Error("Sign in to follow.");
+      const query = nextRequested
+        ? operations.sendFollowRequest
+        : operations.cancelFollowRequest;
+      await gql(query, {
+        input: { followerId: user.id, followingId: targetId },
+      });
+      return nextRequested;
+    },
+    onMutate: async (nextRequested) => {
+      if (!user || !targetId) return {};
+      const followKey = profileKeys.follow(user.id, targetId);
+      await queryClient.cancelQueries({ queryKey: followKey });
+      const previousStatus = queryClient.getQueryData<FollowStatus>(followKey);
+      queryClient.setQueryData<FollowStatus>(followKey, {
+        isFollowing: previousStatus?.isFollowing ?? false,
+        isRequested: nextRequested,
+        followedBy: previousStatus?.followedBy ?? false,
+      });
+      return { followKey, previousStatus };
+    },
+    onError: (_error, _next, context) => {
+      if (context?.previousStatus !== undefined) {
+        queryClient.setQueryData(context.followKey, context.previousStatus);
+      }
+    },
+    onSettled: (_data, _error, _next, context) => {
+      if (context?.followKey) {
+        void queryClient.invalidateQueries({ queryKey: context.followKey });
+      }
+      void queryClient.invalidateQueries({ queryKey: ["profile"] });
+    },
+  });
+}
+
+/**
+ * Answer a request that is waiting on the signed-in user. Accepting makes the
+ * requester a follower right away, so the follower count changes too.
+ */
+export function useRespondToFollowRequest(userId: string | undefined) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      requesterId,
+      accept,
+    }: {
+      requesterId: string;
+      accept: boolean;
+    }) => {
+      if (!userId) throw new Error("Sign in to answer requests.");
+      await gql(
+        accept ? operations.acceptFollowRequest : operations.rejectFollowRequest,
+        { input: { followerId: requesterId, followingId: userId } },
+      );
+      return { requesterId, accept };
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["profile"] });
       void queryClient.invalidateQueries({ queryKey: ["feed"] });
     },
   });

@@ -23,6 +23,8 @@ const (
 	defaultReportPageSize       = 20
 	maxReportPageSize           = 100
 	defaultConversationPageSize = 20
+	defaultFollowingPickerSize  = 30
+	maxFollowingPickerSize      = 100
 	maxConversationPageSize     = 50
 	defaultMessagePageSize      = 50
 	maxMessagePageSize          = 100
@@ -753,17 +755,31 @@ func toModelConversation(conversation *socialflowpb.Conversation) *model.Convers
 		participants = append(participants, toModelParticipant(participant))
 	}
 
-	return &model.Conversation{
-		ID:           conversation.GetId(),
-		Type:         conversationTypeFromProto(conversation.GetType()),
-		Title:        conversation.GetTitle(),
-		CreatedBy:    conversation.GetCreatedBy(),
-		Participants: participants,
-		LastMessage:  toModelMessage(conversation.GetLastMessage()),
-		UnreadCount:  conversation.GetUnreadCount(),
-		CreatedAt:    conversation.GetCreatedAt(),
-		UpdatedAt:    conversation.GetUpdatedAt(),
+	mapped := &model.Conversation{
+		ID:            conversation.GetId(),
+		Type:          conversationTypeFromProto(conversation.GetType()),
+		Title:         conversation.GetTitle(),
+		CreatedBy:     conversation.GetCreatedBy(),
+		Participants:  participants,
+		LastMessage:   toModelMessage(conversation.GetLastMessage()),
+		UnreadCount:   conversation.GetUnreadCount(),
+		RequestStatus: conversationRequestStatusFromProto(conversation.GetRequestStatus()),
+		CreatedAt:     conversation.GetCreatedAt(),
+		UpdatedAt:     conversation.GetUpdatedAt(),
 	}
+	if requestedBy := conversation.GetRequestedBy(); requestedBy != "" {
+		mapped.RequestedBy = &requestedBy
+	}
+	return mapped
+}
+
+// conversationRequestStatusFromProto keeps an absent status readable as
+// ACCEPTED: threads written before requests existed are normal threads.
+func conversationRequestStatusFromProto(value socialflowpb.ConversationRequestStatus) model.ConversationRequestStatus {
+	if value == socialflowpb.ConversationRequestStatus_CONVERSATION_REQUEST_STATUS_REQUESTED {
+		return model.ConversationRequestStatusRequested
+	}
+	return model.ConversationRequestStatusAccepted
 }
 
 // hydrateConversation resolves the participant profiles and the last message's
@@ -887,4 +903,76 @@ func notificationItemFromFrame(payload []byte) (*model.NotificationItem, error) 
 		IsRead:           false,
 		CreatedAt:        frame.Data.CreatedAt,
 	}, nil
+}
+
+// canViewAuthorContent answers whether the caller may see a user's posts. A
+// public account is open to everyone, a private one only to itself and to the
+// people it accepted. An unauthenticated caller sees public accounts only.
+//
+// Both clients are optional so a resolver test can exercise the mapping without
+// standing up the user and follow services; with no user client there is no
+// privacy to enforce.
+func (r *Resolver) canViewAuthorContent(ctx context.Context, authorID string) (bool, error) {
+	if r.UserClient == nil || strings.TrimSpace(authorID) == "" {
+		return true, nil
+	}
+
+	principal, authenticated := auth.FromContext(ctx)
+	if authenticated && principal.UserID == authorID {
+		return true, nil
+	}
+
+	user, err := r.UserClient.GetUserById(ctx, &socialflowpb.GetUserByIdRequest{Id: authorID})
+	if err != nil {
+		return false, err
+	}
+	if user.GetUser().GetIsPublic() {
+		return true, nil
+	}
+	if !authenticated || r.FollowClient == nil {
+		return false, nil
+	}
+
+	state, err := r.FollowClient.GetFollowStatus(ctx, &socialflowpb.GetFollowStatusRequest{
+		FollowerId:  principal.UserID,
+		FollowingId: authorID,
+	})
+	if err != nil {
+		return false, err
+	}
+	return state.GetIsFollowing(), nil
+}
+
+// messagePolicy decides whether one user may open a direct thread with another.
+// A private account only accepts messages from someone it already follows or
+// who follows it; a public account accepts them from anyone, but a stranger's
+// first message starts as a request rather than landing in the inbox.
+func (r *Resolver) messagePolicy(ctx context.Context, senderID, recipientID string) (allowed bool, asRequest bool, err error) {
+	if r.UserClient == nil || r.FollowClient == nil {
+		return true, false, nil
+	}
+
+	user, err := r.UserClient.GetUserById(ctx, &socialflowpb.GetUserByIdRequest{Id: recipientID})
+	if err != nil {
+		return false, false, err
+	}
+
+	state, err := r.FollowClient.GetFollowStatus(ctx, &socialflowpb.GetFollowStatusRequest{
+		FollowerId:  senderID,
+		FollowingId: recipientID,
+	})
+	if err != nil {
+		return false, false, err
+	}
+	connected := state.GetIsFollowing() || state.GetFollowedBy()
+
+	if user.GetUser().GetIsPublic() {
+		// A public account is always reachable; a stranger just starts in the
+		// requests tab so nobody can flood an untouched inbox.
+		return true, !connected, nil
+	}
+	if connected {
+		return true, false, nil
+	}
+	return false, false, nil
 }

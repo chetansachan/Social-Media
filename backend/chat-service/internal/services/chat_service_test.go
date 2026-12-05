@@ -19,6 +19,9 @@ type fakeChatRepo struct {
 
 	createdDirect           bool
 	createdGroup            bool
+	lastAsRequest           bool
+	lastRequestsOnly        bool
+	totalUnread             int
 	lastDirectPair          [2]uuid.UUID
 	lastGroupTitle          string
 	lastGroupIDs            []uuid.UUID
@@ -43,9 +46,10 @@ func (r *fakeChatRepo) addMembers(conversationID uuid.UUID, ids ...uuid.UUID) {
 	r.members[conversationID] = append(r.members[conversationID], ids...)
 }
 
-func (r *fakeChatRepo) CreateDirectConversation(ctx context.Context, creatorID, otherID uuid.UUID) (*models.Conversation, error) {
+func (r *fakeChatRepo) CreateDirectConversation(ctx context.Context, creatorID, otherID uuid.UUID, asRequest bool) (*models.Conversation, error) {
 	r.createdDirect = true
 	r.lastDirectPair = [2]uuid.UUID{creatorID, otherID}
+	r.lastAsRequest = asRequest
 
 	for _, conversation := range r.conversations {
 		if conversation.Type != models.ConversationDirect {
@@ -61,7 +65,44 @@ func (r *fakeChatRepo) CreateDirectConversation(ctx context.Context, creatorID, 
 		}
 	}
 
-	return r.storeConversation(models.ConversationDirect, "", creatorID, otherID, uuid.Nil), nil
+	conversation := r.storeConversation(models.ConversationDirect, "", creatorID, otherID, uuid.Nil)
+	if asRequest {
+		conversation.RequestStatus = models.RequestPending
+		requestedBy := creatorID
+		conversation.RequestedBy = &requestedBy
+	}
+	return conversation, nil
+}
+
+func (r *fakeChatRepo) PendingRequestCount(ctx context.Context, viewerID uuid.UUID, excluded []uuid.UUID) (int, error) {
+	count := 0
+	for _, conversation := range r.conversations {
+		if conversation.IsPendingRequestFor(viewerID) {
+			count++
+		}
+	}
+	return count, nil
+}
+
+func (r *fakeChatRepo) AcceptMessageRequest(ctx context.Context, conversationID, userID uuid.UUID) (*models.Conversation, error) {
+	conversation, ok := r.conversations[conversationID]
+	if !ok || !conversation.IsPendingRequestFor(userID) {
+		return nil, models.ErrMessageRequestNotFound
+	}
+	conversation.RequestStatus = models.RequestAccepted
+	conversation.RequestedBy = nil
+	return conversation, nil
+}
+
+func (r *fakeChatRepo) RejectMessageRequest(ctx context.Context, conversationID, userID uuid.UUID) error {
+	conversation, ok := r.conversations[conversationID]
+	if !ok || !conversation.IsPendingRequestFor(userID) {
+		return models.ErrMessageRequestNotFound
+	}
+	delete(r.conversations, conversationID)
+	delete(r.members, conversationID)
+	delete(r.messages, conversationID)
+	return nil
 }
 
 func (r *fakeChatRepo) CreateGroupConversation(ctx context.Context, creatorID uuid.UUID, title string, participantIDs []uuid.UUID) (*models.Conversation, error) {
@@ -74,12 +115,13 @@ func (r *fakeChatRepo) CreateGroupConversation(ctx context.Context, creatorID uu
 
 func (r *fakeChatRepo) storeConversation(kind, title string, creatorID, directOther uuid.UUID, members ...uuid.UUID) *models.Conversation {
 	conversation := &models.Conversation{
-		ID:        uuid.New(),
-		Type:      kind,
-		Title:     title,
-		CreatedBy: creatorID,
-		CreatedAt: time.Now().UTC(),
-		UpdatedAt: time.Now().UTC(),
+		ID:            uuid.New(),
+		Type:          kind,
+		Title:         title,
+		CreatedBy:     creatorID,
+		CreatedAt:     time.Now().UTC(),
+		UpdatedAt:     time.Now().UTC(),
+		RequestStatus: models.RequestAccepted,
 	}
 	r.conversations[conversation.ID] = conversation
 	if directOther != uuid.Nil {
@@ -128,11 +170,17 @@ func (r *fakeChatRepo) UnreadCountFor(ctx context.Context, conversationID, viewe
 	return len(r.messages[conversationID]), nil
 }
 
-func (r *fakeChatRepo) ListConversations(ctx context.Context, viewerID uuid.UUID, cursor models.ConversationCursor, limit int, excluded []uuid.UUID) ([]models.ConversationSummary, error) {
+func (r *fakeChatRepo) ListConversations(ctx context.Context, viewerID uuid.UUID, cursor models.ConversationCursor, limit int, excluded []uuid.UUID, requestsOnly bool) ([]models.ConversationSummary, error) {
 	r.lastLimit = limit
 	r.lastTotalUnreadExcluded = len(excluded)
+	r.lastRequestsOnly = requestsOnly
 	rows := make([]models.ConversationSummary, 0, len(r.conversations))
 	for _, conversation := range r.conversations {
+		// Mirrors the two SQL filters: the requests tab holds incoming
+		// pending threads, the inbox holds everything else plus sent requests.
+		if conversation.IsPendingRequestFor(viewerID) != requestsOnly {
+			continue
+		}
 		rows = append(rows, models.ConversationSummary{Conversation: *conversation})
 	}
 	if limit > 0 && len(rows) > limit {
@@ -199,13 +247,13 @@ func TestCreateConversationRejectsSelf(t *testing.T) {
 	service := NewChatService(repo, nil, nil)
 	id := uuid.New()
 
-	if _, err := service.CreateConversation(context.Background(), id.String(), []string{id.String()}, ""); !errors.Is(err, models.ErrCannotModerateSelf) {
+	if _, err := service.CreateConversation(context.Background(), id.String(), []string{id.String()}, "", false); !errors.Is(err, models.ErrCannotModerateSelf) {
 		t.Fatalf("self conversation err = %v, want ErrCannotModerateSelf", err)
 	}
 
 	// A self-member inside a larger group is rejected too.
 	other := uuid.New()
-	if _, err := service.CreateConversation(context.Background(), id.String(), []string{other.String(), id.String()}, "group"); !errors.Is(err, models.ErrCannotModerateSelf) {
+	if _, err := service.CreateConversation(context.Background(), id.String(), []string{other.String(), id.String()}, "group", false); !errors.Is(err, models.ErrCannotModerateSelf) {
 		t.Fatalf("self in group err = %v, want ErrCannotModerateSelf", err)
 	}
 }
@@ -215,14 +263,14 @@ func TestCreateConversationRoutesDirectAndGroup(t *testing.T) {
 	service := NewChatService(repo, nil, nil)
 	alice, bob := uuid.New(), uuid.New()
 
-	if _, err := service.CreateConversation(context.Background(), alice.String(), []string{bob.String()}, ""); err != nil {
+	if _, err := service.CreateConversation(context.Background(), alice.String(), []string{bob.String()}, "", false); err != nil {
 		t.Fatalf("direct create: %v", err)
 	}
 	if !repo.createdDirect || repo.lastDirectPair != [2]uuid.UUID{alice, bob} {
 		t.Fatalf("direct create not routed: pair = %v", repo.lastDirectPair)
 	}
 
-	if _, err := service.CreateConversation(context.Background(), alice.String(), []string{bob.String(), uuid.New().String()}, "Team"); err != nil {
+	if _, err := service.CreateConversation(context.Background(), alice.String(), []string{bob.String(), uuid.New().String()}, "Team", false); err != nil {
 		t.Fatalf("group create: %v", err)
 	}
 	if !repo.createdGroup || repo.lastGroupTitle != "Team" || len(repo.lastGroupIDs) != 2 {
@@ -234,10 +282,10 @@ func TestCreateConversationRejectsEmptyGroupAndBadTitle(t *testing.T) {
 	service := NewChatService(newFakeChatRepo(), nil, nil)
 	alice := uuid.New()
 
-	if _, err := service.CreateConversation(context.Background(), alice.String(), nil, ""); !errors.Is(err, models.ErrInvalidInput) {
+	if _, err := service.CreateConversation(context.Background(), alice.String(), nil, "", false); !errors.Is(err, models.ErrInvalidInput) {
 		t.Fatalf("no members err = %v, want ErrInvalidInput", err)
 	}
-	if _, err := service.CreateConversation(context.Background(), alice.String(), []string{uuid.New().String()}, strings.Repeat("t", maxGroupTitle+1)); !errors.Is(err, models.ErrInvalidInput) {
+	if _, err := service.CreateConversation(context.Background(), alice.String(), []string{uuid.New().String()}, strings.Repeat("t", maxGroupTitle+1), false); !errors.Is(err, models.ErrInvalidInput) {
 		t.Fatalf("long title err = %v, want ErrInvalidInput", err)
 	}
 }
@@ -343,7 +391,7 @@ func TestListConversationsClampsLimit(t *testing.T) {
 		{name: "explicit", requested: 5, want: 5},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			page, err := service.ListConversations(context.Background(), alice.String(), tc.requested, "", nil)
+			page, err := service.ListConversations(context.Background(), alice.String(), tc.requested, "", nil, false)
 			if err != nil {
 				t.Fatalf("ListConversations: %v", err)
 			}
@@ -360,7 +408,7 @@ func TestListConversationsClampsLimit(t *testing.T) {
 		})
 	}
 
-	if _, err := service.ListConversations(context.Background(), alice.String(), 10, "not-a-cursor", nil); !errors.Is(err, models.ErrInvalidInput) {
+	if _, err := service.ListConversations(context.Background(), alice.String(), 10, "not-a-cursor", nil, false); !errors.Is(err, models.ErrInvalidInput) {
 		t.Fatalf("bad cursor err = %v, want ErrInvalidInput", err)
 	}
 }
@@ -494,5 +542,105 @@ func TestMarkReadAndDeleteAreRelayedToOtherMembers(t *testing.T) {
 	}
 	if publisher.deletedMessage != message.ID {
 		t.Fatalf("deleted frame named %s, want %s", publisher.deletedMessage, message.ID)
+	}
+}
+
+// A request is a thread with one open question in it: the recipient answers
+// before either side can treat it as an ordinary conversation.
+func TestMessageRequestLifecycle(t *testing.T) {
+	repo := newFakeChatRepo()
+	service := NewChatService(repo, nil, nil)
+	alice, bob := uuid.New(), uuid.New()
+
+	requested, err := service.CreateConversation(context.Background(), alice.String(), []string{bob.String()}, "", true)
+	if err != nil {
+		t.Fatalf("CreateConversation: %v", err)
+	}
+	if requested.Conversation.RequestStatus != models.RequestPending {
+		t.Fatalf("status = %q, want a pending request", requested.Conversation.RequestStatus)
+	}
+	id := requested.Conversation.ID.String()
+
+	// The recipient cannot reply inside the request until they accept it.
+	if _, err := service.SendMessage(context.Background(), id, bob.String(), "who are you?"); !errors.Is(err, models.ErrMessageRequestPending) {
+		t.Fatalf("recipient reply err = %v, want ErrMessageRequestPending", err)
+	}
+	// The sender may keep writing; that is the whole point of the request.
+	if _, err := service.SendMessage(context.Background(), id, alice.String(), "hello"); err != nil {
+		t.Fatalf("sender reply: %v", err)
+	}
+
+	aliceInbox, err := service.ListConversations(context.Background(), alice.String(), 10, "", nil, false)
+	if err != nil {
+		t.Fatalf("alice inbox: %v", err)
+	}
+	if len(aliceInbox.Conversations) != 1 {
+		t.Fatalf("alice inbox = %d threads, want her own sent request", len(aliceInbox.Conversations))
+	}
+	if aliceInbox.PendingRequestCount != 0 {
+		t.Fatalf("alice pending = %d, want 0", aliceInbox.PendingRequestCount)
+	}
+
+	bobInbox, err := service.ListConversations(context.Background(), bob.String(), 10, "", nil, false)
+	if err != nil {
+		t.Fatalf("bob inbox: %v", err)
+	}
+	if len(bobInbox.Conversations) != 0 {
+		t.Fatalf("bob inbox = %d threads, want the request hidden", len(bobInbox.Conversations))
+	}
+	if bobInbox.PendingRequestCount != 1 {
+		t.Fatalf("bob pending = %d, want 1", bobInbox.PendingRequestCount)
+	}
+
+	bobRequests, err := service.ListConversations(context.Background(), bob.String(), 10, "", nil, true)
+	if err != nil {
+		t.Fatalf("bob requests: %v", err)
+	}
+	if len(bobRequests.Conversations) != 1 {
+		t.Fatalf("bob requests = %d, want 1", len(bobRequests.Conversations))
+	}
+
+	accepted, err := service.AcceptMessageRequest(context.Background(), id, bob.String())
+	if err != nil {
+		t.Fatalf("AcceptMessageRequest: %v", err)
+	}
+	if accepted.Conversation.RequestStatus != models.RequestAccepted {
+		t.Fatalf("status = %q, want accepted", accepted.Conversation.RequestStatus)
+	}
+	if _, err := service.SendMessage(context.Background(), id, bob.String(), "hey"); err != nil {
+		t.Fatalf("reply after accept: %v", err)
+	}
+}
+
+func TestRejectMessageRequestRemovesTheThread(t *testing.T) {
+	repo := newFakeChatRepo()
+	service := NewChatService(repo, nil, nil)
+	alice, bob := uuid.New(), uuid.New()
+
+	requested, err := service.CreateConversation(context.Background(), alice.String(), []string{bob.String()}, "", true)
+	if err != nil {
+		t.Fatalf("CreateConversation: %v", err)
+	}
+	id := requested.Conversation.ID.String()
+
+	// Only the recipient can answer, and only once.
+	if err := service.RejectMessageRequest(context.Background(), id, alice.String()); !errors.Is(err, models.ErrMessageRequestNotFound) {
+		t.Fatalf("sender reject err = %v, want ErrMessageRequestNotFound", err)
+	}
+	if err := service.RejectMessageRequest(context.Background(), id, bob.String()); err != nil {
+		t.Fatalf("RejectMessageRequest: %v", err)
+	}
+	if err := service.RejectMessageRequest(context.Background(), id, bob.String()); !errors.Is(err, models.ErrMessageRequestNotFound) {
+		t.Fatalf("second reject err = %v, want ErrMessageRequestNotFound", err)
+	}
+	if _, err := service.GetConversation(context.Background(), id, bob.String()); !errors.Is(err, models.ErrNotParticipant) {
+		t.Fatalf("rejected thread still readable: %v", err)
+	}
+}
+
+func TestMessageRequestMustBeDirect(t *testing.T) {
+	service := NewChatService(newFakeChatRepo(), nil, nil)
+	if _, err := service.CreateConversation(context.Background(), uuid.NewString(), []string{uuid.NewString()}, "Team", true); !errors.Is(err, models.ErrInvalidInput) {
+		t.Fatalf("group request err = %v, want ErrInvalidInput", err)
 	}
 }

@@ -19,18 +19,28 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	FollowService_FollowUser_FullMethodName      = "/follow.FollowService/FollowUser"
-	FollowService_UnfollowUser_FullMethodName    = "/follow.FollowService/UnfollowUser"
-	FollowService_GetFollowers_FullMethodName    = "/follow.FollowService/GetFollowers"
-	FollowService_GetFollowing_FullMethodName    = "/follow.FollowService/GetFollowing"
-	FollowService_GetFollowCounts_FullMethodName = "/follow.FollowService/GetFollowCounts"
-	FollowService_GetFollowStatus_FullMethodName = "/follow.FollowService/GetFollowStatus"
-	FollowService_RemoveFollower_FullMethodName  = "/follow.FollowService/RemoveFollower"
+	FollowService_FollowUser_FullMethodName          = "/follow.FollowService/FollowUser"
+	FollowService_UnfollowUser_FullMethodName        = "/follow.FollowService/UnfollowUser"
+	FollowService_GetFollowers_FullMethodName        = "/follow.FollowService/GetFollowers"
+	FollowService_GetFollowing_FullMethodName        = "/follow.FollowService/GetFollowing"
+	FollowService_GetFollowCounts_FullMethodName     = "/follow.FollowService/GetFollowCounts"
+	FollowService_GetFollowStatus_FullMethodName     = "/follow.FollowService/GetFollowStatus"
+	FollowService_RemoveFollower_FullMethodName      = "/follow.FollowService/RemoveFollower"
+	FollowService_SendFollowRequest_FullMethodName   = "/follow.FollowService/SendFollowRequest"
+	FollowService_CancelFollowRequest_FullMethodName = "/follow.FollowService/CancelFollowRequest"
+	FollowService_AcceptFollowRequest_FullMethodName = "/follow.FollowService/AcceptFollowRequest"
+	FollowService_RejectFollowRequest_FullMethodName = "/follow.FollowService/RejectFollowRequest"
+	FollowService_GetFollowRequests_FullMethodName   = "/follow.FollowService/GetFollowRequests"
+	FollowService_GetFollowRelations_FullMethodName  = "/follow.FollowService/GetFollowRelations"
 )
 
 // FollowServiceClient is the client API for FollowService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+//
+// FollowService owns the follow graph. A follow is either immediate (public
+// account) or arrives as a pending request the target must accept before the
+// edge exists, so every read distinguishes an accepted follow from a request.
 type FollowServiceClient interface {
 	FollowUser(ctx context.Context, in *FollowUserRequest, opts ...grpc.CallOption) (*FollowUserResponse, error)
 	UnfollowUser(ctx context.Context, in *UnfollowUserRequest, opts ...grpc.CallOption) (*UnfollowUserResponse, error)
@@ -39,6 +49,17 @@ type FollowServiceClient interface {
 	GetFollowCounts(ctx context.Context, in *GetFollowCountsRequest, opts ...grpc.CallOption) (*GetFollowCountsResponse, error)
 	GetFollowStatus(ctx context.Context, in *GetFollowStatusRequest, opts ...grpc.CallOption) (*GetFollowStatusResponse, error)
 	RemoveFollower(ctx context.Context, in *RemoveFollowerRequest, opts ...grpc.CallOption) (*RemoveFollowerResponse, error)
+	// Pending follow requests. Accepting a request creates the follow edge in
+	// the same transaction, so a request is never "accepted" without a follow.
+	SendFollowRequest(ctx context.Context, in *SendFollowRequestRequest, opts ...grpc.CallOption) (*SendFollowRequestResponse, error)
+	CancelFollowRequest(ctx context.Context, in *CancelFollowRequestRequest, opts ...grpc.CallOption) (*CancelFollowRequestResponse, error)
+	AcceptFollowRequest(ctx context.Context, in *AcceptFollowRequestRequest, opts ...grpc.CallOption) (*AcceptFollowRequestResponse, error)
+	RejectFollowRequest(ctx context.Context, in *RejectFollowRequestRequest, opts ...grpc.CallOption) (*RejectFollowRequestResponse, error)
+	// Incoming requests waiting on this user, newest first.
+	GetFollowRequests(ctx context.Context, in *GetFollowRequestsRequest, opts ...grpc.CallOption) (*GetFollowRequestsResponse, error)
+	// Batch relationship lookup for a page of people, so the message picker and
+	// search results cost one round trip instead of two per row.
+	GetFollowRelations(ctx context.Context, in *GetFollowRelationsRequest, opts ...grpc.CallOption) (*GetFollowRelationsResponse, error)
 }
 
 type followServiceClient struct {
@@ -119,9 +140,73 @@ func (c *followServiceClient) RemoveFollower(ctx context.Context, in *RemoveFoll
 	return out, nil
 }
 
+func (c *followServiceClient) SendFollowRequest(ctx context.Context, in *SendFollowRequestRequest, opts ...grpc.CallOption) (*SendFollowRequestResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SendFollowRequestResponse)
+	err := c.cc.Invoke(ctx, FollowService_SendFollowRequest_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *followServiceClient) CancelFollowRequest(ctx context.Context, in *CancelFollowRequestRequest, opts ...grpc.CallOption) (*CancelFollowRequestResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CancelFollowRequestResponse)
+	err := c.cc.Invoke(ctx, FollowService_CancelFollowRequest_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *followServiceClient) AcceptFollowRequest(ctx context.Context, in *AcceptFollowRequestRequest, opts ...grpc.CallOption) (*AcceptFollowRequestResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AcceptFollowRequestResponse)
+	err := c.cc.Invoke(ctx, FollowService_AcceptFollowRequest_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *followServiceClient) RejectFollowRequest(ctx context.Context, in *RejectFollowRequestRequest, opts ...grpc.CallOption) (*RejectFollowRequestResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RejectFollowRequestResponse)
+	err := c.cc.Invoke(ctx, FollowService_RejectFollowRequest_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *followServiceClient) GetFollowRequests(ctx context.Context, in *GetFollowRequestsRequest, opts ...grpc.CallOption) (*GetFollowRequestsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetFollowRequestsResponse)
+	err := c.cc.Invoke(ctx, FollowService_GetFollowRequests_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *followServiceClient) GetFollowRelations(ctx context.Context, in *GetFollowRelationsRequest, opts ...grpc.CallOption) (*GetFollowRelationsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetFollowRelationsResponse)
+	err := c.cc.Invoke(ctx, FollowService_GetFollowRelations_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // FollowServiceServer is the server API for FollowService service.
 // All implementations must embed UnimplementedFollowServiceServer
 // for forward compatibility.
+//
+// FollowService owns the follow graph. A follow is either immediate (public
+// account) or arrives as a pending request the target must accept before the
+// edge exists, so every read distinguishes an accepted follow from a request.
 type FollowServiceServer interface {
 	FollowUser(context.Context, *FollowUserRequest) (*FollowUserResponse, error)
 	UnfollowUser(context.Context, *UnfollowUserRequest) (*UnfollowUserResponse, error)
@@ -130,6 +215,17 @@ type FollowServiceServer interface {
 	GetFollowCounts(context.Context, *GetFollowCountsRequest) (*GetFollowCountsResponse, error)
 	GetFollowStatus(context.Context, *GetFollowStatusRequest) (*GetFollowStatusResponse, error)
 	RemoveFollower(context.Context, *RemoveFollowerRequest) (*RemoveFollowerResponse, error)
+	// Pending follow requests. Accepting a request creates the follow edge in
+	// the same transaction, so a request is never "accepted" without a follow.
+	SendFollowRequest(context.Context, *SendFollowRequestRequest) (*SendFollowRequestResponse, error)
+	CancelFollowRequest(context.Context, *CancelFollowRequestRequest) (*CancelFollowRequestResponse, error)
+	AcceptFollowRequest(context.Context, *AcceptFollowRequestRequest) (*AcceptFollowRequestResponse, error)
+	RejectFollowRequest(context.Context, *RejectFollowRequestRequest) (*RejectFollowRequestResponse, error)
+	// Incoming requests waiting on this user, newest first.
+	GetFollowRequests(context.Context, *GetFollowRequestsRequest) (*GetFollowRequestsResponse, error)
+	// Batch relationship lookup for a page of people, so the message picker and
+	// search results cost one round trip instead of two per row.
+	GetFollowRelations(context.Context, *GetFollowRelationsRequest) (*GetFollowRelationsResponse, error)
 	mustEmbedUnimplementedFollowServiceServer()
 }
 
@@ -160,6 +256,24 @@ func (UnimplementedFollowServiceServer) GetFollowStatus(context.Context, *GetFol
 }
 func (UnimplementedFollowServiceServer) RemoveFollower(context.Context, *RemoveFollowerRequest) (*RemoveFollowerResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RemoveFollower not implemented")
+}
+func (UnimplementedFollowServiceServer) SendFollowRequest(context.Context, *SendFollowRequestRequest) (*SendFollowRequestResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SendFollowRequest not implemented")
+}
+func (UnimplementedFollowServiceServer) CancelFollowRequest(context.Context, *CancelFollowRequestRequest) (*CancelFollowRequestResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CancelFollowRequest not implemented")
+}
+func (UnimplementedFollowServiceServer) AcceptFollowRequest(context.Context, *AcceptFollowRequestRequest) (*AcceptFollowRequestResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method AcceptFollowRequest not implemented")
+}
+func (UnimplementedFollowServiceServer) RejectFollowRequest(context.Context, *RejectFollowRequestRequest) (*RejectFollowRequestResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RejectFollowRequest not implemented")
+}
+func (UnimplementedFollowServiceServer) GetFollowRequests(context.Context, *GetFollowRequestsRequest) (*GetFollowRequestsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetFollowRequests not implemented")
+}
+func (UnimplementedFollowServiceServer) GetFollowRelations(context.Context, *GetFollowRelationsRequest) (*GetFollowRelationsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetFollowRelations not implemented")
 }
 func (UnimplementedFollowServiceServer) mustEmbedUnimplementedFollowServiceServer() {}
 func (UnimplementedFollowServiceServer) testEmbeddedByValue()                       {}
@@ -308,6 +422,114 @@ func _FollowService_RemoveFollower_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _FollowService_SendFollowRequest_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SendFollowRequestRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FollowServiceServer).SendFollowRequest(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FollowService_SendFollowRequest_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FollowServiceServer).SendFollowRequest(ctx, req.(*SendFollowRequestRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _FollowService_CancelFollowRequest_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CancelFollowRequestRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FollowServiceServer).CancelFollowRequest(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FollowService_CancelFollowRequest_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FollowServiceServer).CancelFollowRequest(ctx, req.(*CancelFollowRequestRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _FollowService_AcceptFollowRequest_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AcceptFollowRequestRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FollowServiceServer).AcceptFollowRequest(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FollowService_AcceptFollowRequest_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FollowServiceServer).AcceptFollowRequest(ctx, req.(*AcceptFollowRequestRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _FollowService_RejectFollowRequest_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RejectFollowRequestRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FollowServiceServer).RejectFollowRequest(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FollowService_RejectFollowRequest_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FollowServiceServer).RejectFollowRequest(ctx, req.(*RejectFollowRequestRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _FollowService_GetFollowRequests_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetFollowRequestsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FollowServiceServer).GetFollowRequests(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FollowService_GetFollowRequests_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FollowServiceServer).GetFollowRequests(ctx, req.(*GetFollowRequestsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _FollowService_GetFollowRelations_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetFollowRelationsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FollowServiceServer).GetFollowRelations(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FollowService_GetFollowRelations_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FollowServiceServer).GetFollowRelations(ctx, req.(*GetFollowRelationsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // FollowService_ServiceDesc is the grpc.ServiceDesc for FollowService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -342,6 +564,30 @@ var FollowService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RemoveFollower",
 			Handler:    _FollowService_RemoveFollower_Handler,
+		},
+		{
+			MethodName: "SendFollowRequest",
+			Handler:    _FollowService_SendFollowRequest_Handler,
+		},
+		{
+			MethodName: "CancelFollowRequest",
+			Handler:    _FollowService_CancelFollowRequest_Handler,
+		},
+		{
+			MethodName: "AcceptFollowRequest",
+			Handler:    _FollowService_AcceptFollowRequest_Handler,
+		},
+		{
+			MethodName: "RejectFollowRequest",
+			Handler:    _FollowService_RejectFollowRequest_Handler,
+		},
+		{
+			MethodName: "GetFollowRequests",
+			Handler:    _FollowService_GetFollowRequests_Handler,
+		},
+		{
+			MethodName: "GetFollowRelations",
+			Handler:    _FollowService_GetFollowRelations_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

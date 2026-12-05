@@ -18,7 +18,9 @@ import (
 // the inbox and detail reads return one row shape.
 
 type ChatRepository interface {
-	CreateDirectConversation(ctx context.Context, creatorID, otherID uuid.UUID) (*models.Conversation, error)
+	// asRequest opens the thread as a pending message request instead of an
+	// inbox row; the gateway decides whether a pair may message directly.
+	CreateDirectConversation(ctx context.Context, creatorID, otherID uuid.UUID, asRequest bool) (*models.Conversation, error)
 	CreateGroupConversation(ctx context.Context, creatorID uuid.UUID, title string, participantIDs []uuid.UUID) (*models.Conversation, error)
 	GetConversation(ctx context.Context, id uuid.UUID) (*models.Conversation, error)
 	IsParticipant(ctx context.Context, conversationID, userID uuid.UUID) (bool, error)
@@ -26,8 +28,12 @@ type ChatRepository interface {
 	LastMessageFor(ctx context.Context, conversationID uuid.UUID) (*models.Message, error)
 	UnreadCountFor(ctx context.Context, conversationID, viewerID uuid.UUID) (int, error)
 	// ListConversations may return one more row than the caller asked for so the
-	// caller can decide has_more without a second COUNT query.
-	ListConversations(ctx context.Context, viewerID uuid.UUID, cursor models.ConversationCursor, limit int, excluded []uuid.UUID) ([]models.ConversationSummary, error)
+	// caller can decide has_more without a second COUNT query. requestsOnly
+	// switches it from the inbox to the incoming-request list.
+	ListConversations(ctx context.Context, viewerID uuid.UUID, cursor models.ConversationCursor, limit int, excluded []uuid.UUID, requestsOnly bool) ([]models.ConversationSummary, error)
+	PendingRequestCount(ctx context.Context, viewerID uuid.UUID, excluded []uuid.UUID) (int, error)
+	AcceptMessageRequest(ctx context.Context, conversationID, userID uuid.UUID) (*models.Conversation, error)
+	RejectMessageRequest(ctx context.Context, conversationID, userID uuid.UUID) error
 	GetMessages(ctx context.Context, conversationID, viewerID uuid.UUID, cursor models.MessageCursor, limit int) ([]models.Message, error)
 	SendMessage(ctx context.Context, conversationID, senderID uuid.UUID, content string) (*models.Message, error)
 	DeleteMessage(ctx context.Context, messageID, senderID uuid.UUID) (*models.Message, error)
@@ -101,7 +107,7 @@ func NewChatRepository(db *database.DB) ChatRepository {
 }
 
 const conversationColumns = `id, type, title, created_by,
-	COALESCE(last_message_at, created_at), created_at, updated_at`
+	COALESCE(last_message_at, created_at), created_at, updated_at, request_status, requested_by`
 
 func scanConversation(row interface{ Scan(dest ...any) error }) (*models.Conversation, error) {
 	conversation := &models.Conversation{}
@@ -113,6 +119,8 @@ func scanConversation(row interface{ Scan(dest ...any) error }) (*models.Convers
 		&conversation.LastMessageAt,
 		&conversation.CreatedAt,
 		&conversation.UpdatedAt,
+		&conversation.RequestStatus,
+		&conversation.RequestedBy,
 	); err != nil {
 		return nil, err
 	}
@@ -131,8 +139,8 @@ func directKey(first, second uuid.UUID) string {
 // CreateDirectConversation returns the existing thread for a pair when one
 // exists. The unique partial index makes the ON CONFLICT safe, so two members
 // clicking "message" at the same moment still produce one thread.
-func (r *chatRepository) CreateDirectConversation(ctx context.Context, creatorID, otherID uuid.UUID) (*models.Conversation, error) {
-	return r.createConversation(ctx, models.ConversationDirect, "", creatorID, nil, &otherID)
+func (r *chatRepository) CreateDirectConversation(ctx context.Context, creatorID, otherID uuid.UUID, asRequest bool) (*models.Conversation, error) {
+	return r.createConversation(ctx, models.ConversationDirect, "", creatorID, nil, &otherID, asRequest)
 }
 
 // CreateGroupConversation opens a named thread with the creator plus members.
@@ -142,7 +150,7 @@ func (r *chatRepository) CreateGroupConversation(
 	title string,
 	participantIDs []uuid.UUID,
 ) (*models.Conversation, error) {
-	return r.createConversation(ctx, models.ConversationGroup, title, creatorID, participantIDs, nil)
+	return r.createConversation(ctx, models.ConversationGroup, title, creatorID, participantIDs, nil, false)
 }
 
 func (r *chatRepository) createConversation(
@@ -152,6 +160,7 @@ func (r *chatRepository) createConversation(
 	creatorID uuid.UUID,
 	participantIDs []uuid.UUID,
 	directOther *uuid.UUID,
+	asRequest bool,
 ) (*models.Conversation, error) {
 	tx, err := r.writer.Begin(ctx)
 	if err != nil {
@@ -164,12 +173,19 @@ func (r *chatRepository) createConversation(
 		key = directKey(creatorID, *directOther)
 	}
 
+	status := models.RequestAccepted
+	var requestedBy *uuid.UUID
+	if asRequest {
+		status = models.RequestPending
+		requestedBy = &creatorID
+	}
+
 	conversation, err := scanConversation(tx.QueryRow(ctx, `
-		INSERT INTO conversations (type, title, created_by, direct_key)
-		VALUES ($1, $2, $3, NULLIF($4, ''))
+		INSERT INTO conversations (type, title, created_by, direct_key, request_status, requested_by)
+		VALUES ($1, $2, $3, NULLIF($4, ''), $5, $6)
 		ON CONFLICT (direct_key) WHERE direct_key IS NOT NULL DO NOTHING
 		RETURNING `+conversationColumns,
-		kind, title, creatorID, key,
+		kind, title, creatorID, key, status, requestedBy,
 	))
 	if err != nil {
 		if !errors.Is(err, pgx.ErrNoRows) {
@@ -184,6 +200,27 @@ func (r *chatRepository) createConversation(
 		if scanErr != nil {
 			return nil, fmt.Errorf("failed to look up existing conversation: %w", scanErr)
 		}
+
+		// The other side already asked to message the creator and is still
+		// waiting. Replying is the acceptance, so the thread leaves their
+		// requests tab instead of needing a second, explicit answer.
+		if lookup.IsPendingRequestFor(creatorID) && !asRequest {
+			accepted, updateErr := scanConversation(tx.QueryRow(ctx, `
+				UPDATE conversations
+				SET request_status = $2, requested_by = NULL, updated_at = CURRENT_TIMESTAMP
+				WHERE id = $1
+				RETURNING `+conversationColumns,
+				lookup.ID, models.RequestAccepted,
+			))
+			if updateErr != nil {
+				return nil, fmt.Errorf("failed to accept pending request: %w", updateErr)
+			}
+			if commitErr := tx.Commit(ctx); commitErr != nil {
+				return nil, fmt.Errorf("failed to commit accepted request: %w", commitErr)
+			}
+			return accepted, nil
+		}
+
 		return lookup, nil
 	}
 
@@ -310,6 +347,18 @@ func (r *chatRepository) UnreadCountFor(ctx context.Context, conversationID, vie
 	return count, nil
 }
 
+// inboxVisibility keeps accepted threads alongside the requests this viewer
+// sent. A request the viewer received belongs in the requests tab instead, so
+// they are not told anything about it until they open that tab.
+const inboxVisibility = `
+		  AND (c.request_status = 'ACCEPTED'
+		       OR (c.request_status = 'REQUESTED' AND c.requested_by = $1))`
+
+// requestsVisibility is the incoming half: pending threads someone else opened
+// with the viewer.
+const requestsVisibility = `
+		  AND c.request_status = 'REQUESTED' AND c.requested_by IS DISTINCT FROM $1`
+
 // ListConversations returns the viewer's inbox newest-activity first. Excluded
 // ids hide any thread that includes a blocked user, which is how the gateway
 // enforces a block without ever naming who set it. Callers pass limit+1 as the
@@ -320,6 +369,7 @@ func (r *chatRepository) ListConversations(
 	cursor models.ConversationCursor,
 	limit int,
 	excluded []uuid.UUID,
+	requestsOnly bool,
 ) ([]models.ConversationSummary, error) {
 	if limit <= 0 {
 		limit = 21
@@ -331,11 +381,16 @@ func (r *chatRepository) ListConversations(
 		lastActivity = &at
 	}
 
+	visibility := inboxVisibility
+	if requestsOnly {
+		visibility = requestsVisibility
+	}
+
 	rows, err := r.reader.Query(ctx, `
 		SELECT `+conversationColumns+`
 		FROM conversations c
 		JOIN conversation_participants p ON p.conversation_id = c.id
-		WHERE p.user_id = $1
+		WHERE p.user_id = $1`+visibility+`
 		  AND ($2::timestamptz IS NULL OR (COALESCE(c.last_message_at, c.created_at), c.id) < ($2, $3))
 		  AND NOT EXISTS (
 		      SELECT 1 FROM conversation_participants hidden
@@ -675,4 +730,75 @@ func (r *chatRepository) MarkRead(ctx context.Context, conversationID, userID uu
 		return nil, fmt.Errorf("failed to mark conversation read: %w", err)
 	}
 	return &now, nil
+}
+
+// PendingRequestCount is the badge on the requests tab: incoming threads the
+// viewer has not answered, after the same block exclusions as the inbox.
+func (r *chatRepository) PendingRequestCount(ctx context.Context, viewerID uuid.UUID, excluded []uuid.UUID) (int, error) {
+	var count int
+	err := r.reader.QueryRow(ctx, `
+		SELECT COUNT(*)::int
+		FROM conversations c
+		JOIN conversation_participants p ON p.conversation_id = c.id
+		WHERE p.user_id = $1
+		  AND c.request_status = 'REQUESTED'
+		  AND c.requested_by IS DISTINCT FROM $1
+		  AND NOT EXISTS (
+		      SELECT 1 FROM conversation_participants hidden
+		      WHERE hidden.conversation_id = c.id
+		        AND hidden.user_id = ANY($2::uuid[])
+		  )
+	`, viewerID, excluded).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("failed to count pending requests: %w", err)
+	}
+	return count, nil
+}
+
+// AcceptMessageRequest moves a pending thread into the recipient's inbox. The
+// predicate is the whole authorization check: the caller must be a participant
+// and must not be the person who sent the request.
+func (r *chatRepository) AcceptMessageRequest(ctx context.Context, conversationID, userID uuid.UUID) (*models.Conversation, error) {
+	conversation, err := scanConversation(r.writer.QueryRow(ctx, `
+		UPDATE conversations c
+		SET request_status = $3, requested_by = NULL, updated_at = CURRENT_TIMESTAMP
+		WHERE c.id = $1
+		  AND c.request_status = 'REQUESTED'
+		  AND c.requested_by IS DISTINCT FROM $2
+		  AND EXISTS (
+		      SELECT 1 FROM conversation_participants p
+		      WHERE p.conversation_id = c.id AND p.user_id = $2
+		  )
+		RETURNING `+conversationColumns,
+		conversationID, userID, models.RequestAccepted,
+	))
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, models.ErrMessageRequestNotFound
+		}
+		return nil, fmt.Errorf("failed to accept message request: %w", err)
+	}
+	return conversation, nil
+}
+
+// RejectMessageRequest deletes the pending thread outright. Its messages go with
+// it through the cascade, so a rejected request leaves nothing to recover.
+func (r *chatRepository) RejectMessageRequest(ctx context.Context, conversationID, userID uuid.UUID) error {
+	tag, err := r.writer.Exec(ctx, `
+		DELETE FROM conversations c
+		WHERE c.id = $1
+		  AND c.request_status = 'REQUESTED'
+		  AND c.requested_by IS DISTINCT FROM $2
+		  AND EXISTS (
+		      SELECT 1 FROM conversation_participants p
+		      WHERE p.conversation_id = c.id AND p.user_id = $2
+		  )
+	`, conversationID, userID)
+	if err != nil {
+		return fmt.Errorf("failed to reject message request: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return models.ErrMessageRequestNotFound
+	}
+	return nil
 }

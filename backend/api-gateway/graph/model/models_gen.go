@@ -41,22 +41,25 @@ type CommentConnection struct {
 }
 
 type Conversation struct {
-	ID           string                     `json:"id"`
-	Type         string                     `json:"type"`
-	Title        string                     `json:"title"`
-	CreatedBy    string                     `json:"createdBy"`
-	Participants []*ConversationParticipant `json:"participants"`
-	LastMessage  *Message                   `json:"lastMessage,omitempty"`
-	UnreadCount  int32                      `json:"unreadCount"`
-	CreatedAt    string                     `json:"createdAt"`
-	UpdatedAt    string                     `json:"updatedAt"`
+	ID            string                     `json:"id"`
+	Type          string                     `json:"type"`
+	Title         string                     `json:"title"`
+	CreatedBy     string                     `json:"createdBy"`
+	Participants  []*ConversationParticipant `json:"participants"`
+	LastMessage   *Message                   `json:"lastMessage,omitempty"`
+	UnreadCount   int32                      `json:"unreadCount"`
+	RequestStatus ConversationRequestStatus  `json:"requestStatus"`
+	RequestedBy   *string                    `json:"requestedBy,omitempty"`
+	CreatedAt     string                     `json:"createdAt"`
+	UpdatedAt     string                     `json:"updatedAt"`
 }
 
 type ConversationConnection struct {
-	Conversations []*Conversation `json:"conversations"`
-	NextCursor    *string         `json:"nextCursor,omitempty"`
-	HasMore       bool            `json:"hasMore"`
-	TotalUnread   int32           `json:"totalUnread"`
+	Conversations       []*Conversation `json:"conversations"`
+	NextCursor          *string         `json:"nextCursor,omitempty"`
+	HasMore             bool            `json:"hasMore"`
+	TotalUnread         int32           `json:"totalUnread"`
+	PendingRequestCount int32           `json:"pendingRequestCount"`
 }
 
 type ConversationParticipant struct {
@@ -119,8 +122,17 @@ type FollowCountsResponse struct {
 	FollowingCount int32 `json:"followingCount"`
 }
 
+type FollowRelation struct {
+	UserID        string `json:"userId"`
+	IsFollowing   bool   `json:"isFollowing"`
+	FollowsViewer bool   `json:"followsViewer"`
+	IsRequested   bool   `json:"isRequested"`
+}
+
 type FollowStatusResponse struct {
 	IsFollowing bool `json:"isFollowing"`
+	IsRequested bool `json:"isRequested"`
+	FollowedBy  bool `json:"followedBy"`
 }
 
 type FollowUserInput struct {
@@ -394,6 +406,61 @@ type User struct {
 type NewTokens struct {
 	AccessToken  string `json:"accessToken"`
 	RefressToken string `json:"refressToken"`
+}
+
+type ConversationRequestStatus string
+
+const (
+	ConversationRequestStatusAccepted  ConversationRequestStatus = "ACCEPTED"
+	ConversationRequestStatusRequested ConversationRequestStatus = "REQUESTED"
+)
+
+var AllConversationRequestStatus = []ConversationRequestStatus{
+	ConversationRequestStatusAccepted,
+	ConversationRequestStatusRequested,
+}
+
+func (e ConversationRequestStatus) IsValid() bool {
+	switch e {
+	case ConversationRequestStatusAccepted, ConversationRequestStatusRequested:
+		return true
+	}
+	return false
+}
+
+func (e ConversationRequestStatus) String() string {
+	return string(e)
+}
+
+func (e *ConversationRequestStatus) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = ConversationRequestStatus(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid ConversationRequestStatus", str)
+	}
+	return nil
+}
+
+func (e ConversationRequestStatus) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *ConversationRequestStatus) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e ConversationRequestStatus) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
 }
 
 type NotificationType string

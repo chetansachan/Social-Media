@@ -6,9 +6,11 @@ import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
   CalendarDays,
+  Check,
   Lock,
   MailPlus,
   UserX,
+  X,
 } from "lucide-react";
 import { notify } from "@/lib/toast";
 import { Avatar } from "@/components/ui/avatar";
@@ -20,15 +22,19 @@ import { countUp } from "@/lib/motion";
 import {
   useAuthorPosts,
   useFollowCounts,
+  useFollowRequests,
   useFollowStatus,
   useLikedPosts,
   useProfile,
+  useRequestFollow,
+  useRespondToFollowRequest,
   useToggleFollow,
 } from "@/lib/hooks/use-profile";
 import { useLike } from "@/lib/hooks/use-feed";
 import { useStartConversation } from "@/lib/hooks/use-chat";
 import { EditProfileDialog } from "@/components/profile/edit-profile-dialog";
 import { useSession } from "@/lib/providers/session-provider";
+import type { User } from "@/lib/types";
 
 export default function ProfilePage() {
   const params = useParams<{ username: string }>();
@@ -41,10 +47,20 @@ export default function ProfilePage() {
   const selfByName = Boolean(viewer && viewer.username === username);
   const profile = useProfile(username, !selfByName);
   const person = selfByName ? (viewer ?? undefined) : profile.data;
-  const posts = useAuthorPosts(person?.id);
-  const counts = useFollowCounts(person?.id);
+  const isSelf = Boolean(viewer && person && viewer.id === person.id);
   const followStatus = useFollowStatus(person?.id);
+  // A private grid stays closed until this viewer is an accepted follower, so
+  // the query itself is not even sent while the account is locked.
+  const isFollowing = followStatus.data?.isFollowing ?? false;
+  const followsViewer = followStatus.data?.followedBy ?? false;
+  const isRequested = followStatus.data?.isRequested ?? false;
+  const canViewPosts = isSelf || Boolean(person?.isPublic) || isFollowing;
+  const posts = useAuthorPosts(person?.id, canViewPosts);
+  const counts = useFollowCounts(person?.id);
   const follow = useToggleFollow(person?.id);
+  const requestFollow = useRequestFollow(person?.id);
+  const requests = useFollowRequests(person?.id, isSelf);
+  const respondToRequest = useRespondToFollowRequest(person?.id);
   // The like button on a profile card was rendered without a handler, so the
   // heart there was inert: the feed worked because the home page wires this
   // mutation, and the profile page did not.
@@ -53,7 +69,6 @@ export default function ProfilePage() {
 
   const [tab, setTab] = React.useState<"posts" | "likes">("posts");
 
-  const isSelf = Boolean(viewer && person && viewer.id === person.id);
   const liked = useLikedPosts(person?.id, isSelf);
 
   if (!selfByName && profile.isLoading) {
@@ -99,7 +114,13 @@ export default function ProfilePage() {
     );
   }
 
-  const isFollowing = followStatus.data?.isFollowing ?? false;
+  const isPrivate = !person.isPublic;
+  // Same rule as the gateway: a private account is reachable only when one
+  // side already follows the other.
+  const canMessage = !isPrivate || isSelf || isFollowing || followsViewer;
+  // Approval is only needed when neither side follows the other; a private
+  // account that already follows the viewer can be followed back directly.
+  const needsApproval = isPrivate && !isFollowing && !followsViewer;
   const onMessage = () => {
     startConversation.mutate(person.id, {
       onSuccess: (conversation) => router.push(`/messages/${conversation.id}`),
@@ -122,7 +143,7 @@ export default function ProfilePage() {
         <div className="min-w-0">
           <h2 className="truncate font-sans text-lg font-semibold text-primary">{person.name}</h2>
           <p className="font-mono text-xs text-tertiary">
-            {posts.data?.length ?? 0} posts
+            {canViewPosts ? `${posts.data?.length ?? 0} posts` : "Private account"}
           </p>
         </div>
       </div>
@@ -169,18 +190,56 @@ export default function ProfilePage() {
                 <Button
                   variant="secondary"
                   size="icon"
-                  aria-label={`Message ${person.name}`}
+                  aria-label={
+                    canMessage
+                      ? `Message ${person.name}`
+                      : `You cannot message ${person.name} because the account is private`
+                  }
+                  title={
+                    canMessage
+                      ? undefined
+                      : "You can't message a private account until one of you follows the other."
+                  }
+                  disabled={!canMessage}
                   onClick={onMessage}
                   loading={startConversation.isPending}
                 >
                   <MailPlus className="size-icon-sm" aria-hidden="true" />
                 </Button>
                 <Button
-                  variant={isFollowing ? "secondary" : "primary"}
+                  variant={isFollowing || isRequested ? "secondary" : "primary"}
                   size="md"
-                  loading={follow.isPending}
-                  aria-label={`${isFollowing ? "Unfollow" : "Follow"} ${person.name}`}
-                  onClick={() =>
+                  loading={
+                    needsApproval || isRequested
+                      ? requestFollow.isPending
+                      : follow.isPending
+                  }
+                  aria-label={
+                    isFollowing
+                      ? `Unfollow ${person.name}`
+                      : isRequested
+                        ? `Cancel follow request to ${person.name}`
+                        : needsApproval
+                          ? `Request to follow ${person.name}`
+                          : `Follow ${person.name}`
+                  }
+                  onClick={() => {
+                    // A private account is not followed by pressing Follow; the
+                    // owner has to accept first.
+                    if (needsApproval || isRequested) {
+                      const next = !isRequested;
+                      requestFollow.mutate(next, {
+                        onSuccess: () =>
+                          notify.success(
+                            next
+                              ? `Request sent to ${person.name}`
+                              : `Request to ${person.name} withdrawn`,
+                          ),
+                        onError: (error) =>
+                          notify.error("Could not update the request", error.message),
+                      });
+                      return;
+                    }
                     follow.mutate(!isFollowing, {
                       onSuccess: () =>
                         notify.success(
@@ -190,10 +249,16 @@ export default function ProfilePage() {
                         ),
                       onError: (error) =>
                         notify.error("Could not update follow", error.message),
-                    })
-                  }
+                    });
+                  }}
                 >
-                  {isFollowing ? "Following" : "Follow"}
+                  {isFollowing
+                    ? "Following"
+                    : isRequested
+                      ? "Requested"
+                      : needsApproval
+                        ? "Request"
+                        : "Follow"}
                 </Button>
               </>
             )}
@@ -228,8 +293,14 @@ export default function ProfilePage() {
             <div>
               <dt className="sr-only">Posts</dt>
               <dd className="font-sans text-sm text-secondary">
-                <AnimatedCount value={posts.data?.length ?? 0} />
-                <span className="ml-1 text-tertiary">Posts</span>
+                {canViewPosts ? (
+                  <>
+                    <AnimatedCount value={posts.data?.length ?? 0} />
+                    <span className="ml-1 text-tertiary">Posts</span>
+                  </>
+                ) : (
+                  <span className="text-tertiary">— Posts</span>
+                )}
               </dd>
             </div>
             <div>
@@ -262,7 +333,25 @@ export default function ProfilePage() {
         </Tabs>
       </div>
 
-      {tab === "posts" ? (
+      {isSelf && requests.data && requests.data.length > 0 ? (
+        <FollowRequestsCard requests={requests.data} respond={respondToRequest} />
+      ) : null}
+
+      {!canViewPosts ? (
+        <div className="px-8 py-16 text-center">
+          <span className="mx-auto grid size-14 place-items-center rounded-full border border-line text-tertiary">
+            <Lock className="size-icon-md" aria-hidden="true" />
+          </span>
+          <h4 className="mt-4 font-display text-2xl text-primary">
+            This account is private
+          </h4>
+          <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-secondary">
+            {isRequested
+              ? `Request sent. ${person.name} has to accept it before their posts show here.`
+              : `Follow ${person.name} to see their posts.`}
+          </p>
+        </div>
+      ) : tab === "posts" ? (
         posts.isLoading ? (
           <div>
             <PostSkeleton />
@@ -336,5 +425,93 @@ function AnimatedCount({ value }: { value: number }) {
     <span ref={ref} className="font-sans font-semibold text-primary tabular-nums">
       {value.toLocaleString()}
     </span>
+  );
+}
+
+/**
+ * Requests waiting on the signed-in profile owner. Accepting is what turns the
+ * requester into a follower, so the follower count refreshes with it; rejecting
+ * removes the row and the requester is never told.
+ */
+function FollowRequestsCard({
+  requests,
+  respond,
+}: {
+  requests: User[];
+  respond: ReturnType<typeof useRespondToFollowRequest>;
+}) {
+  return (
+    <section
+      aria-label="Follow requests"
+      className="mx-4 mt-4 rounded-lg border border-line bg-surface p-3"
+    >
+      <h3 className="flex items-center gap-2 font-sans text-sm font-semibold text-primary">
+        Follow requests
+        <span className="grid min-w-5 place-items-center rounded-full bg-accent-solid px-1.5 font-mono text-2xs leading-5 text-on-accent">
+          {requests.length}
+        </span>
+      </h3>
+      <ul className="mt-1 divide-y divide-line">
+        {requests.map((requester) => {
+          const answering =
+            respond.isPending && respond.variables?.requesterId === requester.id;
+          return (
+            <li key={requester.id} className="flex items-center gap-3 py-2.5">
+              <Link
+                href={`/profile/${requester.username}`}
+                className="shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                aria-label={`${requester.name} profile`}
+              >
+                <Avatar name={requester.name} handle={requester.username} size="sm" />
+              </Link>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-sans text-sm font-semibold text-primary">
+                  {requester.name}
+                </p>
+                <p className="truncate font-mono text-xs text-tertiary">
+                  @{requester.username}
+                </p>
+              </div>
+              <Button
+                size="sm"
+                loading={answering && Boolean(respond.variables?.accept)}
+                onClick={() =>
+                  respond.mutate(
+                    { requesterId: requester.id, accept: true },
+                    {
+                      onSuccess: () =>
+                        notify.success(`Accepted ${requester.name}`),
+                      onError: (error) =>
+                        notify.error("Could not accept the request", error.message),
+                    },
+                  )
+                }
+              >
+                <Check className="size-icon-xs" aria-hidden="true" />
+                Accept
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                loading={answering && respond.variables?.accept === false}
+                onClick={() =>
+                  respond.mutate(
+                    { requesterId: requester.id, accept: false },
+                    {
+                      onSuccess: () => notify.success("Request rejected"),
+                      onError: (error) =>
+                        notify.error("Could not reject the request", error.message),
+                    },
+                  )
+                }
+              >
+                <X className="size-icon-xs" aria-hidden="true" />
+                Reject
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

@@ -258,7 +258,7 @@ func TestMyConversationsScopesToCallerAndClamps(t *testing.T) {
 	resolver := &queryResolver{&Resolver{ChatClient: client}}
 
 	limit := int32(1000)
-	res, err := resolver.MyConversations(chatLoaderContext("u1", "u2"), &limit, nil)
+	res, err := resolver.MyConversations(chatLoaderContext("u1", "u2"), &limit, nil, nil)
 	if err != nil {
 		t.Fatalf("MyConversations: %v", err)
 	}
@@ -284,7 +284,7 @@ func TestMyConversationsDefaultsPageSize(t *testing.T) {
 	client := &fakeChatClient{listResponse: &socialflowpb.ListConversationsResponse{}}
 	resolver := &queryResolver{&Resolver{ChatClient: client}}
 
-	if _, err := resolver.MyConversations(viewerContext("u1"), nil, nil); err != nil {
+	if _, err := resolver.MyConversations(viewerContext("u1"), nil, nil, nil); err != nil {
 		t.Fatalf("MyConversations: %v", err)
 	}
 	if client.listReq.GetLimit() != defaultConversationPageSize {
@@ -337,7 +337,7 @@ func TestChatQueriesRequireAuthentication(t *testing.T) {
 	resolver := &queryResolver{&Resolver{ChatClient: &fakeChatClient{}}}
 	ctx := context.Background()
 
-	if _, err := resolver.MyConversations(ctx, nil, nil); err == nil {
+	if _, err := resolver.MyConversations(ctx, nil, nil, nil); err == nil {
 		t.Fatal("anonymous inbox should fail")
 	}
 	if _, err := resolver.GetConversation(ctx, "c1"); err == nil {

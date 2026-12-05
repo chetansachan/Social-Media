@@ -538,8 +538,13 @@ func (x *GetFollowStatusRequest) GetFollowingId() string {
 }
 
 type GetFollowStatusResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	IsFollowing   bool                   `protobuf:"varint,1,opt,name=is_following,json=isFollowing,proto3" json:"is_following,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// An accepted edge exists: follower_id follows following_id.
+	IsFollowing bool `protobuf:"varint,1,opt,name=is_following,json=isFollowing,proto3" json:"is_following,omitempty"`
+	// follower_id has asked to follow following_id and is waiting on approval.
+	IsRequested bool `protobuf:"varint,2,opt,name=is_requested,json=isRequested,proto3" json:"is_requested,omitempty"`
+	// The direction reversed: following_id follows follower_id.
+	FollowedBy    bool `protobuf:"varint,3,opt,name=followed_by,json=followedBy,proto3" json:"followed_by,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -577,6 +582,20 @@ func (*GetFollowStatusResponse) Descriptor() ([]byte, []int) {
 func (x *GetFollowStatusResponse) GetIsFollowing() bool {
 	if x != nil {
 		return x.IsFollowing
+	}
+	return false
+}
+
+func (x *GetFollowStatusResponse) GetIsRequested() bool {
+	if x != nil {
+		return x.IsRequested
+	}
+	return false
+}
+
+func (x *GetFollowStatusResponse) GetFollowedBy() bool {
+	if x != nil {
+		return x.FollowedBy
 	}
 	return false
 }
@@ -677,6 +696,645 @@ func (x *RemoveFollowerResponse) GetMessage() string {
 	return ""
 }
 
+type SendFollowRequestRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RequesterId   string                 `protobuf:"bytes,1,opt,name=requester_id,json=requesterId,proto3" json:"requester_id,omitempty"`
+	TargetId      string                 `protobuf:"bytes,2,opt,name=target_id,json=targetId,proto3" json:"target_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SendFollowRequestRequest) Reset() {
+	*x = SendFollowRequestRequest{}
+	mi := &file_proto_follow_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SendFollowRequestRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SendFollowRequestRequest) ProtoMessage() {}
+
+func (x *SendFollowRequestRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_follow_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SendFollowRequestRequest.ProtoReflect.Descriptor instead.
+func (*SendFollowRequestRequest) Descriptor() ([]byte, []int) {
+	return file_proto_follow_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *SendFollowRequestRequest) GetRequesterId() string {
+	if x != nil {
+		return x.RequesterId
+	}
+	return ""
+}
+
+func (x *SendFollowRequestRequest) GetTargetId() string {
+	if x != nil {
+		return x.TargetId
+	}
+	return ""
+}
+
+type SendFollowRequestResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Message       string                 `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SendFollowRequestResponse) Reset() {
+	*x = SendFollowRequestResponse{}
+	mi := &file_proto_follow_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SendFollowRequestResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SendFollowRequestResponse) ProtoMessage() {}
+
+func (x *SendFollowRequestResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_follow_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SendFollowRequestResponse.ProtoReflect.Descriptor instead.
+func (*SendFollowRequestResponse) Descriptor() ([]byte, []int) {
+	return file_proto_follow_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *SendFollowRequestResponse) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+type CancelFollowRequestRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RequesterId   string                 `protobuf:"bytes,1,opt,name=requester_id,json=requesterId,proto3" json:"requester_id,omitempty"`
+	TargetId      string                 `protobuf:"bytes,2,opt,name=target_id,json=targetId,proto3" json:"target_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CancelFollowRequestRequest) Reset() {
+	*x = CancelFollowRequestRequest{}
+	mi := &file_proto_follow_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CancelFollowRequestRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CancelFollowRequestRequest) ProtoMessage() {}
+
+func (x *CancelFollowRequestRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_follow_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CancelFollowRequestRequest.ProtoReflect.Descriptor instead.
+func (*CancelFollowRequestRequest) Descriptor() ([]byte, []int) {
+	return file_proto_follow_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *CancelFollowRequestRequest) GetRequesterId() string {
+	if x != nil {
+		return x.RequesterId
+	}
+	return ""
+}
+
+func (x *CancelFollowRequestRequest) GetTargetId() string {
+	if x != nil {
+		return x.TargetId
+	}
+	return ""
+}
+
+type CancelFollowRequestResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Message       string                 `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CancelFollowRequestResponse) Reset() {
+	*x = CancelFollowRequestResponse{}
+	mi := &file_proto_follow_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CancelFollowRequestResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CancelFollowRequestResponse) ProtoMessage() {}
+
+func (x *CancelFollowRequestResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_follow_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CancelFollowRequestResponse.ProtoReflect.Descriptor instead.
+func (*CancelFollowRequestResponse) Descriptor() ([]byte, []int) {
+	return file_proto_follow_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *CancelFollowRequestResponse) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+type AcceptFollowRequestRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The user the request is addressed to. Only this user may accept it.
+	TargetId string `protobuf:"bytes,1,opt,name=target_id,json=targetId,proto3" json:"target_id,omitempty"`
+	// The user who asked to follow them.
+	RequesterId   string `protobuf:"bytes,2,opt,name=requester_id,json=requesterId,proto3" json:"requester_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AcceptFollowRequestRequest) Reset() {
+	*x = AcceptFollowRequestRequest{}
+	mi := &file_proto_follow_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AcceptFollowRequestRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AcceptFollowRequestRequest) ProtoMessage() {}
+
+func (x *AcceptFollowRequestRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_follow_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AcceptFollowRequestRequest.ProtoReflect.Descriptor instead.
+func (*AcceptFollowRequestRequest) Descriptor() ([]byte, []int) {
+	return file_proto_follow_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *AcceptFollowRequestRequest) GetTargetId() string {
+	if x != nil {
+		return x.TargetId
+	}
+	return ""
+}
+
+func (x *AcceptFollowRequestRequest) GetRequesterId() string {
+	if x != nil {
+		return x.RequesterId
+	}
+	return ""
+}
+
+type AcceptFollowRequestResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Message       string                 `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AcceptFollowRequestResponse) Reset() {
+	*x = AcceptFollowRequestResponse{}
+	mi := &file_proto_follow_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AcceptFollowRequestResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AcceptFollowRequestResponse) ProtoMessage() {}
+
+func (x *AcceptFollowRequestResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_follow_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AcceptFollowRequestResponse.ProtoReflect.Descriptor instead.
+func (*AcceptFollowRequestResponse) Descriptor() ([]byte, []int) {
+	return file_proto_follow_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *AcceptFollowRequestResponse) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+type RejectFollowRequestRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TargetId      string                 `protobuf:"bytes,1,opt,name=target_id,json=targetId,proto3" json:"target_id,omitempty"`
+	RequesterId   string                 `protobuf:"bytes,2,opt,name=requester_id,json=requesterId,proto3" json:"requester_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RejectFollowRequestRequest) Reset() {
+	*x = RejectFollowRequestRequest{}
+	mi := &file_proto_follow_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RejectFollowRequestRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RejectFollowRequestRequest) ProtoMessage() {}
+
+func (x *RejectFollowRequestRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_follow_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RejectFollowRequestRequest.ProtoReflect.Descriptor instead.
+func (*RejectFollowRequestRequest) Descriptor() ([]byte, []int) {
+	return file_proto_follow_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *RejectFollowRequestRequest) GetTargetId() string {
+	if x != nil {
+		return x.TargetId
+	}
+	return ""
+}
+
+func (x *RejectFollowRequestRequest) GetRequesterId() string {
+	if x != nil {
+		return x.RequesterId
+	}
+	return ""
+}
+
+type RejectFollowRequestResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Message       string                 `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RejectFollowRequestResponse) Reset() {
+	*x = RejectFollowRequestResponse{}
+	mi := &file_proto_follow_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RejectFollowRequestResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RejectFollowRequestResponse) ProtoMessage() {}
+
+func (x *RejectFollowRequestResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_follow_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RejectFollowRequestResponse.ProtoReflect.Descriptor instead.
+func (*RejectFollowRequestResponse) Descriptor() ([]byte, []int) {
+	return file_proto_follow_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *RejectFollowRequestResponse) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+type GetFollowRequestsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetFollowRequestsRequest) Reset() {
+	*x = GetFollowRequestsRequest{}
+	mi := &file_proto_follow_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetFollowRequestsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetFollowRequestsRequest) ProtoMessage() {}
+
+func (x *GetFollowRequestsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_follow_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetFollowRequestsRequest.ProtoReflect.Descriptor instead.
+func (*GetFollowRequestsRequest) Descriptor() ([]byte, []int) {
+	return file_proto_follow_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *GetFollowRequestsRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+type GetFollowRequestsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RequesterIds  []string               `protobuf:"bytes,1,rep,name=requester_ids,json=requesterIds,proto3" json:"requester_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetFollowRequestsResponse) Reset() {
+	*x = GetFollowRequestsResponse{}
+	mi := &file_proto_follow_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetFollowRequestsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetFollowRequestsResponse) ProtoMessage() {}
+
+func (x *GetFollowRequestsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_follow_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetFollowRequestsResponse.ProtoReflect.Descriptor instead.
+func (*GetFollowRequestsResponse) Descriptor() ([]byte, []int) {
+	return file_proto_follow_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *GetFollowRequestsResponse) GetRequesterIds() []string {
+	if x != nil {
+		return x.RequesterIds
+	}
+	return nil
+}
+
+type GetFollowRelationsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The perspective all flags are answered from.
+	ViewerId      string   `protobuf:"bytes,1,opt,name=viewer_id,json=viewerId,proto3" json:"viewer_id,omitempty"`
+	UserIds       []string `protobuf:"bytes,2,rep,name=user_ids,json=userIds,proto3" json:"user_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetFollowRelationsRequest) Reset() {
+	*x = GetFollowRelationsRequest{}
+	mi := &file_proto_follow_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetFollowRelationsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetFollowRelationsRequest) ProtoMessage() {}
+
+func (x *GetFollowRelationsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_follow_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetFollowRelationsRequest.ProtoReflect.Descriptor instead.
+func (*GetFollowRelationsRequest) Descriptor() ([]byte, []int) {
+	return file_proto_follow_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *GetFollowRelationsRequest) GetViewerId() string {
+	if x != nil {
+		return x.ViewerId
+	}
+	return ""
+}
+
+func (x *GetFollowRelationsRequest) GetUserIds() []string {
+	if x != nil {
+		return x.UserIds
+	}
+	return nil
+}
+
+type FollowRelation struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	IsFollowing   bool                   `protobuf:"varint,2,opt,name=is_following,json=isFollowing,proto3" json:"is_following,omitempty"`
+	FollowsViewer bool                   `protobuf:"varint,3,opt,name=follows_viewer,json=followsViewer,proto3" json:"follows_viewer,omitempty"`
+	IsRequested   bool                   `protobuf:"varint,4,opt,name=is_requested,json=isRequested,proto3" json:"is_requested,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FollowRelation) Reset() {
+	*x = FollowRelation{}
+	mi := &file_proto_follow_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FollowRelation) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FollowRelation) ProtoMessage() {}
+
+func (x *FollowRelation) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_follow_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FollowRelation.ProtoReflect.Descriptor instead.
+func (*FollowRelation) Descriptor() ([]byte, []int) {
+	return file_proto_follow_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *FollowRelation) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *FollowRelation) GetIsFollowing() bool {
+	if x != nil {
+		return x.IsFollowing
+	}
+	return false
+}
+
+func (x *FollowRelation) GetFollowsViewer() bool {
+	if x != nil {
+		return x.FollowsViewer
+	}
+	return false
+}
+
+func (x *FollowRelation) GetIsRequested() bool {
+	if x != nil {
+		return x.IsRequested
+	}
+	return false
+}
+
+type GetFollowRelationsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Relations     []*FollowRelation      `protobuf:"bytes,1,rep,name=relations,proto3" json:"relations,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetFollowRelationsResponse) Reset() {
+	*x = GetFollowRelationsResponse{}
+	mi := &file_proto_follow_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetFollowRelationsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetFollowRelationsResponse) ProtoMessage() {}
+
+func (x *GetFollowRelationsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_follow_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetFollowRelationsResponse.ProtoReflect.Descriptor instead.
+func (*GetFollowRelationsResponse) Descriptor() ([]byte, []int) {
+	return file_proto_follow_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *GetFollowRelationsResponse) GetRelations() []*FollowRelation {
+	if x != nil {
+		return x.Relations
+	}
+	return nil
+}
+
 var File_proto_follow_proto protoreflect.FileDescriptor
 
 const file_proto_follow_proto_rawDesc = "" +
@@ -710,15 +1368,52 @@ const file_proto_follow_proto_rawDesc = "" +
 	"\x16GetFollowStatusRequest\x12\x1f\n" +
 	"\vfollower_id\x18\x01 \x01(\tR\n" +
 	"followerId\x12!\n" +
-	"\ffollowing_id\x18\x02 \x01(\tR\vfollowingId\"<\n" +
+	"\ffollowing_id\x18\x02 \x01(\tR\vfollowingId\"\x80\x01\n" +
 	"\x17GetFollowStatusResponse\x12!\n" +
-	"\fis_following\x18\x01 \x01(\bR\visFollowing\"Q\n" +
+	"\fis_following\x18\x01 \x01(\bR\visFollowing\x12!\n" +
+	"\fis_requested\x18\x02 \x01(\bR\visRequested\x12\x1f\n" +
+	"\vfollowed_by\x18\x03 \x01(\bR\n" +
+	"followedBy\"Q\n" +
 	"\x15RemoveFollowerRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1f\n" +
 	"\vfollower_id\x18\x02 \x01(\tR\n" +
 	"followerId\"2\n" +
 	"\x16RemoveFollowerResponse\x12\x18\n" +
-	"\amessage\x18\x01 \x01(\tR\amessage2\xae\x04\n" +
+	"\amessage\x18\x01 \x01(\tR\amessage\"Z\n" +
+	"\x18SendFollowRequestRequest\x12!\n" +
+	"\frequester_id\x18\x01 \x01(\tR\vrequesterId\x12\x1b\n" +
+	"\ttarget_id\x18\x02 \x01(\tR\btargetId\"5\n" +
+	"\x19SendFollowRequestResponse\x12\x18\n" +
+	"\amessage\x18\x01 \x01(\tR\amessage\"\\\n" +
+	"\x1aCancelFollowRequestRequest\x12!\n" +
+	"\frequester_id\x18\x01 \x01(\tR\vrequesterId\x12\x1b\n" +
+	"\ttarget_id\x18\x02 \x01(\tR\btargetId\"7\n" +
+	"\x1bCancelFollowRequestResponse\x12\x18\n" +
+	"\amessage\x18\x01 \x01(\tR\amessage\"\\\n" +
+	"\x1aAcceptFollowRequestRequest\x12\x1b\n" +
+	"\ttarget_id\x18\x01 \x01(\tR\btargetId\x12!\n" +
+	"\frequester_id\x18\x02 \x01(\tR\vrequesterId\"7\n" +
+	"\x1bAcceptFollowRequestResponse\x12\x18\n" +
+	"\amessage\x18\x01 \x01(\tR\amessage\"\\\n" +
+	"\x1aRejectFollowRequestRequest\x12\x1b\n" +
+	"\ttarget_id\x18\x01 \x01(\tR\btargetId\x12!\n" +
+	"\frequester_id\x18\x02 \x01(\tR\vrequesterId\"7\n" +
+	"\x1bRejectFollowRequestResponse\x12\x18\n" +
+	"\amessage\x18\x01 \x01(\tR\amessage\"3\n" +
+	"\x18GetFollowRequestsRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\"@\n" +
+	"\x19GetFollowRequestsResponse\x12#\n" +
+	"\rrequester_ids\x18\x01 \x03(\tR\frequesterIds\"S\n" +
+	"\x19GetFollowRelationsRequest\x12\x1b\n" +
+	"\tviewer_id\x18\x01 \x01(\tR\bviewerId\x12\x19\n" +
+	"\buser_ids\x18\x02 \x03(\tR\auserIds\"\x96\x01\n" +
+	"\x0eFollowRelation\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12!\n" +
+	"\fis_following\x18\x02 \x01(\bR\visFollowing\x12%\n" +
+	"\x0efollows_viewer\x18\x03 \x01(\bR\rfollowsViewer\x12!\n" +
+	"\fis_requested\x18\x04 \x01(\bR\visRequested\"R\n" +
+	"\x1aGetFollowRelationsResponse\x124\n" +
+	"\trelations\x18\x01 \x03(\v2\x16.follow.FollowRelationR\trelations2\xdf\b\n" +
 	"\rFollowService\x12C\n" +
 	"\n" +
 	"FollowUser\x12\x19.follow.FollowUserRequest\x1a\x1a.follow.FollowUserResponse\x12I\n" +
@@ -727,7 +1422,13 @@ const file_proto_follow_proto_rawDesc = "" +
 	"\fGetFollowing\x12\x1b.follow.GetFollowingRequest\x1a\x1c.follow.GetFollowingResponse\x12R\n" +
 	"\x0fGetFollowCounts\x12\x1e.follow.GetFollowCountsRequest\x1a\x1f.follow.GetFollowCountsResponse\x12R\n" +
 	"\x0fGetFollowStatus\x12\x1e.follow.GetFollowStatusRequest\x1a\x1f.follow.GetFollowStatusResponse\x12O\n" +
-	"\x0eRemoveFollower\x12\x1d.follow.RemoveFollowerRequest\x1a\x1e.follow.RemoveFollowerResponseB*Z(github.com/chetansachan/socialflow/protob\x06proto3"
+	"\x0eRemoveFollower\x12\x1d.follow.RemoveFollowerRequest\x1a\x1e.follow.RemoveFollowerResponse\x12X\n" +
+	"\x11SendFollowRequest\x12 .follow.SendFollowRequestRequest\x1a!.follow.SendFollowRequestResponse\x12^\n" +
+	"\x13CancelFollowRequest\x12\".follow.CancelFollowRequestRequest\x1a#.follow.CancelFollowRequestResponse\x12^\n" +
+	"\x13AcceptFollowRequest\x12\".follow.AcceptFollowRequestRequest\x1a#.follow.AcceptFollowRequestResponse\x12^\n" +
+	"\x13RejectFollowRequest\x12\".follow.RejectFollowRequestRequest\x1a#.follow.RejectFollowRequestResponse\x12X\n" +
+	"\x11GetFollowRequests\x12 .follow.GetFollowRequestsRequest\x1a!.follow.GetFollowRequestsResponse\x12[\n" +
+	"\x12GetFollowRelations\x12!.follow.GetFollowRelationsRequest\x1a\".follow.GetFollowRelationsResponseB*Z(github.com/chetansachan/socialflow/protob\x06proto3"
 
 var (
 	file_proto_follow_proto_rawDescOnce sync.Once
@@ -741,43 +1442,69 @@ func file_proto_follow_proto_rawDescGZIP() []byte {
 	return file_proto_follow_proto_rawDescData
 }
 
-var file_proto_follow_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_proto_follow_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
 var file_proto_follow_proto_goTypes = []any{
-	(*FollowUserRequest)(nil),       // 0: follow.FollowUserRequest
-	(*FollowUserResponse)(nil),      // 1: follow.FollowUserResponse
-	(*UnfollowUserRequest)(nil),     // 2: follow.UnfollowUserRequest
-	(*UnfollowUserResponse)(nil),    // 3: follow.UnfollowUserResponse
-	(*GetFollowersRequest)(nil),     // 4: follow.GetFollowersRequest
-	(*GetFollowersResponse)(nil),    // 5: follow.GetFollowersResponse
-	(*GetFollowingRequest)(nil),     // 6: follow.GetFollowingRequest
-	(*GetFollowingResponse)(nil),    // 7: follow.GetFollowingResponse
-	(*GetFollowCountsRequest)(nil),  // 8: follow.GetFollowCountsRequest
-	(*GetFollowCountsResponse)(nil), // 9: follow.GetFollowCountsResponse
-	(*GetFollowStatusRequest)(nil),  // 10: follow.GetFollowStatusRequest
-	(*GetFollowStatusResponse)(nil), // 11: follow.GetFollowStatusResponse
-	(*RemoveFollowerRequest)(nil),   // 12: follow.RemoveFollowerRequest
-	(*RemoveFollowerResponse)(nil),  // 13: follow.RemoveFollowerResponse
+	(*FollowUserRequest)(nil),           // 0: follow.FollowUserRequest
+	(*FollowUserResponse)(nil),          // 1: follow.FollowUserResponse
+	(*UnfollowUserRequest)(nil),         // 2: follow.UnfollowUserRequest
+	(*UnfollowUserResponse)(nil),        // 3: follow.UnfollowUserResponse
+	(*GetFollowersRequest)(nil),         // 4: follow.GetFollowersRequest
+	(*GetFollowersResponse)(nil),        // 5: follow.GetFollowersResponse
+	(*GetFollowingRequest)(nil),         // 6: follow.GetFollowingRequest
+	(*GetFollowingResponse)(nil),        // 7: follow.GetFollowingResponse
+	(*GetFollowCountsRequest)(nil),      // 8: follow.GetFollowCountsRequest
+	(*GetFollowCountsResponse)(nil),     // 9: follow.GetFollowCountsResponse
+	(*GetFollowStatusRequest)(nil),      // 10: follow.GetFollowStatusRequest
+	(*GetFollowStatusResponse)(nil),     // 11: follow.GetFollowStatusResponse
+	(*RemoveFollowerRequest)(nil),       // 12: follow.RemoveFollowerRequest
+	(*RemoveFollowerResponse)(nil),      // 13: follow.RemoveFollowerResponse
+	(*SendFollowRequestRequest)(nil),    // 14: follow.SendFollowRequestRequest
+	(*SendFollowRequestResponse)(nil),   // 15: follow.SendFollowRequestResponse
+	(*CancelFollowRequestRequest)(nil),  // 16: follow.CancelFollowRequestRequest
+	(*CancelFollowRequestResponse)(nil), // 17: follow.CancelFollowRequestResponse
+	(*AcceptFollowRequestRequest)(nil),  // 18: follow.AcceptFollowRequestRequest
+	(*AcceptFollowRequestResponse)(nil), // 19: follow.AcceptFollowRequestResponse
+	(*RejectFollowRequestRequest)(nil),  // 20: follow.RejectFollowRequestRequest
+	(*RejectFollowRequestResponse)(nil), // 21: follow.RejectFollowRequestResponse
+	(*GetFollowRequestsRequest)(nil),    // 22: follow.GetFollowRequestsRequest
+	(*GetFollowRequestsResponse)(nil),   // 23: follow.GetFollowRequestsResponse
+	(*GetFollowRelationsRequest)(nil),   // 24: follow.GetFollowRelationsRequest
+	(*FollowRelation)(nil),              // 25: follow.FollowRelation
+	(*GetFollowRelationsResponse)(nil),  // 26: follow.GetFollowRelationsResponse
 }
 var file_proto_follow_proto_depIdxs = []int32{
-	0,  // 0: follow.FollowService.FollowUser:input_type -> follow.FollowUserRequest
-	2,  // 1: follow.FollowService.UnfollowUser:input_type -> follow.UnfollowUserRequest
-	4,  // 2: follow.FollowService.GetFollowers:input_type -> follow.GetFollowersRequest
-	6,  // 3: follow.FollowService.GetFollowing:input_type -> follow.GetFollowingRequest
-	8,  // 4: follow.FollowService.GetFollowCounts:input_type -> follow.GetFollowCountsRequest
-	10, // 5: follow.FollowService.GetFollowStatus:input_type -> follow.GetFollowStatusRequest
-	12, // 6: follow.FollowService.RemoveFollower:input_type -> follow.RemoveFollowerRequest
-	1,  // 7: follow.FollowService.FollowUser:output_type -> follow.FollowUserResponse
-	3,  // 8: follow.FollowService.UnfollowUser:output_type -> follow.UnfollowUserResponse
-	5,  // 9: follow.FollowService.GetFollowers:output_type -> follow.GetFollowersResponse
-	7,  // 10: follow.FollowService.GetFollowing:output_type -> follow.GetFollowingResponse
-	9,  // 11: follow.FollowService.GetFollowCounts:output_type -> follow.GetFollowCountsResponse
-	11, // 12: follow.FollowService.GetFollowStatus:output_type -> follow.GetFollowStatusResponse
-	13, // 13: follow.FollowService.RemoveFollower:output_type -> follow.RemoveFollowerResponse
-	7,  // [7:14] is the sub-list for method output_type
-	0,  // [0:7] is the sub-list for method input_type
-	0,  // [0:0] is the sub-list for extension type_name
-	0,  // [0:0] is the sub-list for extension extendee
-	0,  // [0:0] is the sub-list for field type_name
+	25, // 0: follow.GetFollowRelationsResponse.relations:type_name -> follow.FollowRelation
+	0,  // 1: follow.FollowService.FollowUser:input_type -> follow.FollowUserRequest
+	2,  // 2: follow.FollowService.UnfollowUser:input_type -> follow.UnfollowUserRequest
+	4,  // 3: follow.FollowService.GetFollowers:input_type -> follow.GetFollowersRequest
+	6,  // 4: follow.FollowService.GetFollowing:input_type -> follow.GetFollowingRequest
+	8,  // 5: follow.FollowService.GetFollowCounts:input_type -> follow.GetFollowCountsRequest
+	10, // 6: follow.FollowService.GetFollowStatus:input_type -> follow.GetFollowStatusRequest
+	12, // 7: follow.FollowService.RemoveFollower:input_type -> follow.RemoveFollowerRequest
+	14, // 8: follow.FollowService.SendFollowRequest:input_type -> follow.SendFollowRequestRequest
+	16, // 9: follow.FollowService.CancelFollowRequest:input_type -> follow.CancelFollowRequestRequest
+	18, // 10: follow.FollowService.AcceptFollowRequest:input_type -> follow.AcceptFollowRequestRequest
+	20, // 11: follow.FollowService.RejectFollowRequest:input_type -> follow.RejectFollowRequestRequest
+	22, // 12: follow.FollowService.GetFollowRequests:input_type -> follow.GetFollowRequestsRequest
+	24, // 13: follow.FollowService.GetFollowRelations:input_type -> follow.GetFollowRelationsRequest
+	1,  // 14: follow.FollowService.FollowUser:output_type -> follow.FollowUserResponse
+	3,  // 15: follow.FollowService.UnfollowUser:output_type -> follow.UnfollowUserResponse
+	5,  // 16: follow.FollowService.GetFollowers:output_type -> follow.GetFollowersResponse
+	7,  // 17: follow.FollowService.GetFollowing:output_type -> follow.GetFollowingResponse
+	9,  // 18: follow.FollowService.GetFollowCounts:output_type -> follow.GetFollowCountsResponse
+	11, // 19: follow.FollowService.GetFollowStatus:output_type -> follow.GetFollowStatusResponse
+	13, // 20: follow.FollowService.RemoveFollower:output_type -> follow.RemoveFollowerResponse
+	15, // 21: follow.FollowService.SendFollowRequest:output_type -> follow.SendFollowRequestResponse
+	17, // 22: follow.FollowService.CancelFollowRequest:output_type -> follow.CancelFollowRequestResponse
+	19, // 23: follow.FollowService.AcceptFollowRequest:output_type -> follow.AcceptFollowRequestResponse
+	21, // 24: follow.FollowService.RejectFollowRequest:output_type -> follow.RejectFollowRequestResponse
+	23, // 25: follow.FollowService.GetFollowRequests:output_type -> follow.GetFollowRequestsResponse
+	26, // 26: follow.FollowService.GetFollowRelations:output_type -> follow.GetFollowRelationsResponse
+	14, // [14:27] is the sub-list for method output_type
+	1,  // [1:14] is the sub-list for method input_type
+	1,  // [1:1] is the sub-list for extension type_name
+	1,  // [1:1] is the sub-list for extension extendee
+	0,  // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_proto_follow_proto_init() }
@@ -791,7 +1518,7 @@ func file_proto_follow_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_follow_proto_rawDesc), len(file_proto_follow_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   14,
+			NumMessages:   27,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

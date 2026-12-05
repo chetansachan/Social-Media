@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Mail, MessageSquare } from "lucide-react";
 import { ConversationList } from "@/components/messages/conversation-list";
+import { NewMessageDialog } from "@/components/messages/new-message-dialog";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/lib/providers/session-provider";
 
@@ -68,12 +69,18 @@ export default function MessagesPage() {
               Select a message
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-secondary">
-              Choose a conversation from the list, or find someone new and open a
-              thread from their profile.
+              Choose a conversation from the list, or search any account to
+              start a new one.
             </p>
-            <Button asChild variant="secondary" size="sm" className="mt-5">
-              <Link href="/explore">Find people</Link>
-            </Button>
+            <div className="mt-5">
+              <NewMessageDialog
+                trigger={
+                  <Button variant="secondary" size="sm">
+                    New message
+                  </Button>
+                }
+              />
+            </div>
           </div>
         </div>
       </div>

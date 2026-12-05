@@ -79,7 +79,15 @@ function UnreadBadge({ unread, className }: { unread: number; className?: string
 }
 
 /** The labelled rail, ≥1280px. */
-export function SideRail({ unread = 0, messagesUnread = 0 }: { unread?: number; messagesUnread?: number }) {
+export function SideRail({
+  unread = 0,
+  messagesUnread = 0,
+  profileRequests = 0,
+}: {
+  unread?: number;
+  messagesUnread?: number;
+  profileRequests?: number;
+}) {
   const pathname = usePathname();
   const items = useNavItems();
 
@@ -119,6 +127,9 @@ export function SideRail({ unread = 0, messagesUnread = 0 }: { unread?: number; 
                   {item.href === "/messages" ? (
                     <UnreadBadge unread={messagesUnread} />
                   ) : null}
+                  {item.label === "Profile" ? (
+                    <UnreadBadge unread={profileRequests} />
+                  ) : null}
                 </span>
                 <span className="pr-2">{item.label}</span>
                 {item.href === "/notifications" && unread > 0 ? (
@@ -126,6 +137,9 @@ export function SideRail({ unread = 0, messagesUnread = 0 }: { unread?: number; 
                 ) : null}
                 {item.href === "/messages" && messagesUnread > 0 ? (
                   <span className="sr-only">{messagesUnread} unread</span>
+                ) : null}
+                {item.label === "Profile" && profileRequests > 0 ? (
+                  <span className="sr-only">{profileRequests} follow requests</span>
                 ) : null}
               </Link>
             </li>
@@ -151,7 +165,15 @@ export function SideRail({ unread = 0, messagesUnread = 0 }: { unread?: number; 
 }
 
 /** The icon rail, 768–1279px. */
-export function IconRail({ unread = 0, messagesUnread = 0 }: { unread?: number; messagesUnread?: number }) {
+export function IconRail({
+  unread = 0,
+  messagesUnread = 0,
+  profileRequests = 0,
+}: {
+  unread?: number;
+  messagesUnread?: number;
+  profileRequests?: number;
+}) {
   const pathname = usePathname();
   const items = useNavItems();
 
@@ -168,7 +190,9 @@ export function IconRail({ unread = 0, messagesUnread = 0 }: { unread?: number; 
               ? `${item.label}, ${unread} unread`
               : item.href === "/messages" && messagesUnread > 0
                 ? `${item.label}, ${messagesUnread} unread`
-                : item.label;
+                : item.label === "Profile" && profileRequests > 0
+                  ? `${item.label}, ${profileRequests} follow requests`
+                  : item.label;
 
           return (
             <li key={item.label}>
@@ -194,6 +218,9 @@ export function IconRail({ unread = 0, messagesUnread = 0 }: { unread?: number; 
                   ) : null}
                   {item.href === "/messages" ? (
                     <UnreadBadge unread={messagesUnread} />
+                  ) : null}
+                  {item.label === "Profile" ? (
+                    <UnreadBadge unread={profileRequests} />
                   ) : null}
                 </Link>
               </Tooltip>
@@ -223,7 +250,15 @@ export function IconRail({ unread = 0, messagesUnread = 0 }: { unread?: number; 
 }
 
 /** The bottom bar, ≤767px. Five destinations, 44px+ targets, safe-area inset. */
-export function BottomNav({ unread = 0, messagesUnread = 0 }: { unread?: number; messagesUnread?: number }) {
+export function BottomNav({
+  unread = 0,
+  messagesUnread = 0,
+  profileRequests = 0,
+}: {
+  unread?: number;
+  messagesUnread?: number;
+  profileRequests?: number;
+}) {
   const pathname = usePathname();
   const items = useNavItems();
 
@@ -260,6 +295,9 @@ export function BottomNav({ unread = 0, messagesUnread = 0 }: { unread?: number;
                   {item.href === "/messages" ? (
                     <UnreadBadge unread={messagesUnread} className="-right-2 -top-1.5" />
                   ) : null}
+                  {item.label === "Profile" ? (
+                    <UnreadBadge unread={profileRequests} className="-right-2 -top-1.5" />
+                  ) : null}
                 </span>
                 <span className="text-2xs font-medium leading-none">
                   {item.label}
@@ -269,6 +307,9 @@ export function BottomNav({ unread = 0, messagesUnread = 0 }: { unread?: number;
                 ) : null}
                 {item.href === "/messages" && messagesUnread > 0 ? (
                   <span className="sr-only">{messagesUnread} unread</span>
+                ) : null}
+                {item.label === "Profile" && profileRequests > 0 ? (
+                  <span className="sr-only">{profileRequests} follow requests</span>
                 ) : null}
               </Link>
             </li>

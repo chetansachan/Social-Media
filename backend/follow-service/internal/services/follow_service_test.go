@@ -13,10 +13,15 @@ import (
 type fakeFollowRepo struct {
 	// follows[follower][following] = true
 	follows map[uuid.UUID]map[uuid.UUID]bool
+	// requests[requester][target] = true
+	requests map[uuid.UUID]map[uuid.UUID]bool
 }
 
 func newFakeFollowRepo() *fakeFollowRepo {
-	return &fakeFollowRepo{follows: make(map[uuid.UUID]map[uuid.UUID]bool)}
+	return &fakeFollowRepo{
+		follows:  make(map[uuid.UUID]map[uuid.UUID]bool),
+		requests: make(map[uuid.UUID]map[uuid.UUID]bool),
+	}
 }
 
 func (r *fakeFollowRepo) FollowUser(ctx context.Context, followerID, followingID uuid.UUID) error {
@@ -30,6 +35,7 @@ func (r *fakeFollowRepo) FollowUser(ctx context.Context, followerID, followingID
 
 func (r *fakeFollowRepo) UnfollowUser(ctx context.Context, followerID, followingID uuid.UUID) error {
 	delete(r.follows[followerID], followingID)
+	delete(r.requests[followerID], followingID)
 	return nil
 }
 
@@ -64,8 +70,70 @@ func (r *fakeFollowRepo) GetFollowCounts(ctx context.Context, userID uuid.UUID) 
 	}, nil
 }
 
-func (r *fakeFollowRepo) GetFollowStatus(ctx context.Context, followerID, followingID uuid.UUID) (bool, error) {
-	return r.follows[followerID][followingID], nil
+func (r *fakeFollowRepo) GetFollowState(ctx context.Context, viewerID, targetID uuid.UUID) (*models.FollowState, error) {
+	return &models.FollowState{
+		IsFollowing: r.follows[viewerID][targetID],
+		FollowedBy:  r.follows[targetID][viewerID],
+		IsRequested: r.requests[viewerID][targetID],
+	}, nil
+}
+
+func (r *fakeFollowRepo) GetFollowRelations(ctx context.Context, viewerID uuid.UUID, userIDs []uuid.UUID) ([]models.FollowRelation, error) {
+	relations := make([]models.FollowRelation, 0, len(userIDs))
+	for _, id := range userIDs {
+		relations = append(relations, models.FollowRelation{
+			UserID: id,
+			FollowState: models.FollowState{
+				IsFollowing: r.follows[viewerID][id],
+				FollowedBy:  r.follows[id][viewerID],
+				IsRequested: r.requests[viewerID][id],
+			},
+		})
+	}
+	return relations, nil
+}
+
+func (r *fakeFollowRepo) SendFollowRequest(ctx context.Context, requesterID, targetID uuid.UUID) error {
+	if r.requests[requesterID] == nil {
+		r.requests[requesterID] = make(map[uuid.UUID]bool)
+	}
+	r.requests[requesterID][targetID] = true
+	return nil
+}
+
+func (r *fakeFollowRepo) CancelFollowRequest(ctx context.Context, requesterID, targetID uuid.UUID) error {
+	delete(r.requests[requesterID], targetID)
+	return nil
+}
+
+func (r *fakeFollowRepo) AcceptFollowRequest(ctx context.Context, targetID, requesterID uuid.UUID) error {
+	if !r.requests[requesterID][targetID] {
+		return models.ErrRequestNotFound
+	}
+	delete(r.requests[requesterID], targetID)
+	if r.follows[requesterID] == nil {
+		r.follows[requesterID] = make(map[uuid.UUID]bool)
+	}
+	r.follows[requesterID][targetID] = true
+	return nil
+}
+
+func (r *fakeFollowRepo) RejectFollowRequest(ctx context.Context, targetID, requesterID uuid.UUID) error {
+	if !r.requests[requesterID][targetID] {
+		return models.ErrRequestNotFound
+	}
+	delete(r.requests[requesterID], targetID)
+	return nil
+}
+
+func (r *fakeFollowRepo) GetFollowRequests(ctx context.Context, userID uuid.UUID) ([]uuid.UUID, error) {
+	requesters := make([]uuid.UUID, 0)
+	for requesterID, targets := range r.requests {
+		if targets[userID] {
+			requesters = append(requesters, requesterID)
+		}
+	}
+	return requesters, nil
 }
 
 func (r *fakeFollowRepo) RemoveFollower(ctx context.Context, userID, followerID uuid.UUID) error {
@@ -229,26 +297,141 @@ func TestGetFollowCounts(t *testing.T) {
 	}
 }
 
-func TestGetFollowStatus(t *testing.T) {
+func TestGetFollowState(t *testing.T) {
 	repo := newFakeFollowRepo()
 	svc := NewFollowService(repo)
 	follower, following := uuid.New(), uuid.New()
 	repo.follows[follower] = map[uuid.UUID]bool{following: true}
 
-	status, err := svc.GetFollowStatus(context.Background(), follower.String(), following.String())
+	state, err := svc.GetFollowState(context.Background(), follower.String(), following.String())
 	if err != nil {
-		t.Fatalf("GetFollowStatus: %v", err)
+		t.Fatalf("GetFollowState: %v", err)
 	}
-	if !status {
-		t.Fatal("expected a following relationship")
+	if !state.IsFollowing || state.FollowedBy || state.IsRequested {
+		t.Fatalf("state = %+v, want only is_following", state)
 	}
 
-	status, err = svc.GetFollowStatus(context.Background(), following.String(), follower.String())
+	state, err = svc.GetFollowState(context.Background(), following.String(), follower.String())
 	if err != nil {
-		t.Fatalf("GetFollowStatus: %v", err)
+		t.Fatalf("GetFollowState: %v", err)
 	}
-	if status {
-		t.Fatal("reverse relationship should not exist")
+	if state.IsFollowing || !state.FollowedBy {
+		t.Fatalf("state = %+v, want only followed_by", state)
+	}
+}
+
+// A request is not a follow. Rendering it as one would unlock a private
+// profile before its owner ever answered.
+func TestSendAndAcceptFollowRequest(t *testing.T) {
+	repo := newFakeFollowRepo()
+	svc := NewFollowService(repo)
+	requester, target := uuid.New(), uuid.New()
+
+	if err := svc.SendFollowRequest(context.Background(), requester.String(), target.String()); err != nil {
+		t.Fatalf("SendFollowRequest: %v", err)
+	}
+	state, err := svc.GetFollowState(context.Background(), requester.String(), target.String())
+	if err != nil {
+		t.Fatalf("GetFollowState: %v", err)
+	}
+	if state.IsFollowing || !state.IsRequested {
+		t.Fatalf("state = %+v, want a pending request only", state)
+	}
+
+	pending, err := svc.GetFollowRequests(context.Background(), target.String())
+	if err != nil {
+		t.Fatalf("GetFollowRequests: %v", err)
+	}
+	if len(pending) != 1 || pending[0] != requester.String() {
+		t.Fatalf("pending = %v, want [%s]", pending, requester)
+	}
+
+	if err := svc.AcceptFollowRequest(context.Background(), target.String(), requester.String()); err != nil {
+		t.Fatalf("AcceptFollowRequest: %v", err)
+	}
+	state, err = svc.GetFollowState(context.Background(), requester.String(), target.String())
+	if err != nil {
+		t.Fatalf("GetFollowState: %v", err)
+	}
+	if !state.IsFollowing || state.IsRequested {
+		t.Fatalf("state = %+v, want an accepted follow", state)
+	}
+
+	pending, err = svc.GetFollowRequests(context.Background(), target.String())
+	if err != nil {
+		t.Fatalf("GetFollowRequests: %v", err)
+	}
+	if len(pending) != 0 {
+		t.Fatalf("pending = %v, want none after accepting", pending)
+	}
+}
+
+func TestRejectFollowRequestLeavesNoFollow(t *testing.T) {
+	repo := newFakeFollowRepo()
+	svc := NewFollowService(repo)
+	requester, target := uuid.New(), uuid.New()
+	if err := svc.SendFollowRequest(context.Background(), requester.String(), target.String()); err != nil {
+		t.Fatalf("SendFollowRequest: %v", err)
+	}
+
+	if err := svc.RejectFollowRequest(context.Background(), target.String(), requester.String()); err != nil {
+		t.Fatalf("RejectFollowRequest: %v", err)
+	}
+	if repo.follows[requester][target] {
+		t.Fatal("rejecting a request must not create a follow")
+	}
+	if repo.requests[requester][target] {
+		t.Fatal("rejected request was left behind")
+	}
+}
+
+func TestFollowRequestErrors(t *testing.T) {
+	svc := NewFollowService(newFakeFollowRepo())
+	self := uuid.NewString()
+	requester, target := uuid.NewString(), uuid.NewString()
+
+	if err := svc.SendFollowRequest(context.Background(), self, self); !errors.Is(err, models.ErrCannotFollowSelf) {
+		t.Fatalf("err = %v, want ErrCannotFollowSelf", err)
+	}
+	if err := svc.AcceptFollowRequest(context.Background(), target, requester); !errors.Is(err, models.ErrRequestNotFound) {
+		t.Fatalf("accept err = %v, want ErrRequestNotFound", err)
+	}
+	if err := svc.RejectFollowRequest(context.Background(), "not-a-uuid", requester); !errors.Is(err, models.ErrInvalidID) {
+		t.Fatalf("reject err = %v, want ErrInvalidID", err)
+	}
+}
+
+func TestGetFollowRelationsAnswersEveryId(t *testing.T) {
+	repo := newFakeFollowRepo()
+	svc := NewFollowService(repo)
+	viewer := uuid.New()
+	followed, follower, requestTarget := uuid.New(), uuid.New(), uuid.New()
+	repo.follows[viewer] = map[uuid.UUID]bool{followed: true}
+	repo.follows[follower] = map[uuid.UUID]bool{viewer: true}
+	repo.requests[viewer] = map[uuid.UUID]bool{requestTarget: true}
+
+	relations, err := svc.GetFollowRelations(context.Background(), viewer.String(), []string{
+		followed.String(), follower.String(), requestTarget.String(), "not-a-uuid",
+	})
+	if err != nil {
+		t.Fatalf("GetFollowRelations: %v", err)
+	}
+	if len(relations) != 3 {
+		t.Fatalf("relations = %v, want malformed ids skipped", relations)
+	}
+
+	byID := make(map[uuid.UUID]models.FollowRelation, len(relations))
+	for _, relation := range relations {
+		byID[relation.UserID] = relation
+	}
+	if !byID[followed].IsFollowing {
+		t.Fatal("followed user should report is_following")
+	}
+	if !byID[follower].FollowedBy {
+		t.Fatal("follower should report followed_by")
+	}
+	if !byID[requestTarget].IsRequested {
+		t.Fatal("request target should report is_requested")
 	}
 }
 

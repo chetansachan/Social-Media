@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Send, Users } from "lucide-react";
 import { ConversationList } from "@/components/messages/conversation-list";
 import { Avatar } from "@/components/ui/avatar";
@@ -18,6 +18,7 @@ import {
   useConversation,
   useMarkConversationRead,
   useMessages,
+  useRespondToMessageRequest,
   useSendMessage,
 } from "@/lib/hooks/use-chat";
 import { usePresence } from "@/lib/hooks/use-presence";
@@ -55,12 +56,14 @@ function dayLabel(iso: string): string {
 export default function ThreadPage() {
   const params = useParams<{ id: string }>();
   const id = params?.id ?? "";
+  const router = useRouter();
   const { user, status } = useSession();
 
   const conversation = useConversation(id);
   const messages = useMessages(id);
   useMarkConversationRead(id);
   const send = useSendMessage(id);
+  const respond = useRespondToMessageRequest();
   useErrorToast(messages.error, "Conversation could not load");
 
   const other = conversation ? otherParticipant(conversation, user?.id) : undefined;
@@ -138,6 +141,15 @@ export default function ThreadPage() {
   };
 
   const isGroup = conversation?.type === "GROUP";
+  // A pending request is answered from this screen: the recipient sees what
+  // was sent and can accept or delete the thread, and cannot reply until then.
+  const isIncomingRequest =
+    conversation?.requestStatus === "REQUESTED" &&
+    conversation.requestedBy !== user?.id;
+  const isOutgoingRequest =
+    conversation?.requestStatus === "REQUESTED" &&
+    conversation.requestedBy === user?.id;
+  const canReply = !isIncomingRequest;
 
   return (
     <>
@@ -205,6 +217,61 @@ export default function ThreadPage() {
               </Button>
             ) : null}
           </header>
+
+          {isIncomingRequest ? (
+            <div className="shrink-0 border-b border-line bg-accent-soft/40 px-4 py-3">
+              <p className="font-sans text-sm font-semibold text-primary">
+                {name} wants to send you messages.
+              </p>
+              <p className="mt-0.5 text-sm text-secondary">
+                Accept to reply, or delete the request. Accepting does not follow
+                them back.
+              </p>
+              <div className="mt-3 flex gap-2">
+                <Button
+                  size="sm"
+                  loading={respond.isPending && Boolean(respond.variables?.accept)}
+                  onClick={() =>
+                    respond.mutate(
+                      { conversationId: id, accept: true },
+                      {
+                        onSuccess: () =>
+                          notify.success("Request accepted"),
+                        onError: (error) =>
+                          notify.error("Could not accept the request", error.message),
+                      },
+                    )
+                  }
+                >
+                  Accept
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  loading={respond.isPending && respond.variables?.accept === false}
+                  onClick={() =>
+                    respond.mutate(
+                      { conversationId: id, accept: false },
+                      {
+                        onSuccess: () => {
+                          notify.success("Request deleted");
+                          router.push("/messages");
+                        },
+                        onError: (error) =>
+                          notify.error("Could not delete the request", error.message),
+                      },
+                    )
+                  }
+                >
+                  Delete
+                </Button>
+              </div>
+            </div>
+          ) : isOutgoingRequest ? (
+            <p className="shrink-0 border-b border-line bg-surface px-4 py-2.5 text-sm text-secondary">
+              Request sent. You can keep writing until {name} accepts.
+            </p>
+          ) : null}
 
           <div
             ref={listRef}
@@ -281,14 +348,19 @@ export default function ThreadPage() {
                   }
                 }}
                 rows={1}
-                placeholder={`Message ${name}`}
+                disabled={!canReply}
+                placeholder={
+                  canReply
+                    ? `Message ${name}`
+                    : "Accept the request to reply"
+                }
                 className="max-h-[132px] min-h-11 w-full resize-none rounded-lg border border-line bg-inset px-4 py-2.5 text-base text-primary placeholder:text-tertiary transition-colors focus-visible:border-accent focus-visible:bg-page focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
               />
               <Button
                 type="submit"
                 size="icon-lg"
                 aria-label="Send message"
-                disabled={!value.trim()}
+                disabled={!value.trim() || !canReply}
                 loading={send.isPending}
                 className="shrink-0"
               >

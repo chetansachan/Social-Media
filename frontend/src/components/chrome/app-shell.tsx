@@ -9,6 +9,7 @@ import { SkipLink } from "./skip-link";
 import { PostButton } from "@/components/feed/compose-dialog";
 import { useUnreadCount } from "@/lib/hooks/use-unread";
 import { useConversations } from "@/lib/hooks/use-chat";
+import { useFollowRequests } from "@/lib/hooks/use-profile";
 import { useSession } from "@/lib/providers/session-provider";
 
 /**
@@ -30,11 +31,15 @@ export function AppShell({
   className?: string;
 }) {
   const pathname = usePathname();
-  const { status } = useSession();
+  const { user, status } = useSession();
   const notificationsUnread = useUnreadCount();
   // The inbox badge. The query is shared with the messages screen, so
   // mounting it here costs one cached read, not a second request.
   const inbox = useConversations();
+  // Follow requests have no notification of their own yet, so the profile
+  // destination carries the count that makes them discoverable.
+  const followRequests = useFollowRequests(user?.id);
+  const profileRequests = followRequests.data?.length ?? 0;
   const badge = notificationsUnread;
   const messagesBadge = inbox.totalUnread;
   const isMessages = Boolean(pathname?.startsWith("/messages"));
@@ -55,12 +60,20 @@ export function AppShell({
       <div className="mx-auto flex w-full max-w-[1260px] justify-center">
         {/* Labelled rail */}
         <div className="sticky top-0 hidden h-dvh w-[var(--layout-rail)] shrink-0 xl:block">
-          <SideRail unread={badge} messagesUnread={messagesBadge} />
+          <SideRail
+            unread={badge}
+            messagesUnread={messagesBadge}
+            profileRequests={profileRequests}
+          />
         </div>
 
         {/* Icon rail */}
         <div className="sticky top-0 hidden h-dvh w-[var(--layout-rail-icon)] shrink-0 md:block xl:hidden">
-          <IconRail unread={badge} messagesUnread={messagesBadge} />
+          <IconRail
+            unread={badge}
+            messagesUnread={messagesBadge}
+            profileRequests={profileRequests}
+          />
         </div>
 
         {/* Centre column */}
@@ -96,7 +109,11 @@ export function AppShell({
       </div>
 
       <div className="md:hidden">
-        <BottomNav unread={badge} messagesUnread={messagesBadge} />
+        <BottomNav
+          unread={badge}
+          messagesUnread={messagesBadge}
+          profileRequests={profileRequests}
+        />
         {showComposeFab ? (
           <div className="fixed bottom-[calc(var(--layout-bottom-bar)+16px+env(safe-area-inset-bottom,0px))] right-4 z-[var(--z-sticky)]">
             <PostButton compact className="size-[var(--control-height-xl)] shadow-glow" />

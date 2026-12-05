@@ -16,9 +16,11 @@ import (
 )
 
 type ChatService interface {
-	CreateConversation(ctx context.Context, creatorID string, participantIDs []string, title string) (*models.ConversationSummary, error)
+	CreateConversation(ctx context.Context, creatorID string, participantIDs []string, title string, asRequest bool) (*models.ConversationSummary, error)
 	GetConversation(ctx context.Context, conversationID, viewerID string) (*models.ConversationSummary, error)
-	ListConversations(ctx context.Context, viewerID string, limit int32, cursor string, excludedUserIDs []string) (*models.InboxPage, error)
+	ListConversations(ctx context.Context, viewerID string, limit int32, cursor string, excludedUserIDs []string, requestsOnly bool) (*models.InboxPage, error)
+	AcceptMessageRequest(ctx context.Context, conversationID, userID string) (*models.ConversationSummary, error)
+	RejectMessageRequest(ctx context.Context, conversationID, userID string) error
 	SendMessage(ctx context.Context, conversationID, senderID, content string) (*models.Message, error)
 	GetMessages(ctx context.Context, conversationID, viewerID string, limit int32, cursor string) (*models.MessagePage, error)
 	DeleteMessage(ctx context.Context, messageID, senderID string) (*models.Message, error)
@@ -154,13 +156,19 @@ func (s *chatService) memberIDs(ctx context.Context, conversationID uuid.UUID) (
 	return ids, nil
 }
 
-func (s *chatService) CreateConversation(ctx context.Context, creatorID string, participantIDs []string, title string) (*models.ConversationSummary, error) {
+func (s *chatService) CreateConversation(ctx context.Context, creatorID string, participantIDs []string, title string, asRequest bool) (*models.ConversationSummary, error) {
 	creator, err := parseID(creatorID, "creator id")
 	if err != nil {
 		return nil, err
 	}
 	members := parseUUIDs(participantIDs)
 	title = strings.TrimSpace(title)
+
+	// Only a one-to-one thread can be a request: a group needs an explicit
+	// invite, and there is no single person who could accept it.
+	if asRequest && (len(members) != 1 || title != "") {
+		return nil, fmt.Errorf("%w: only direct conversations can be requests", models.ErrInvalidInput)
+	}
 
 	var conversation *models.Conversation
 	switch {
@@ -170,7 +178,7 @@ func (s *chatService) CreateConversation(ctx context.Context, creatorID string, 
 		if members[0] == creator {
 			return nil, models.ErrCannotModerateSelf
 		}
-		conversation, err = s.repo.CreateDirectConversation(ctx, creator, members[0])
+		conversation, err = s.repo.CreateDirectConversation(ctx, creator, members[0], asRequest)
 	case len(members) == 0:
 		return nil, fmt.Errorf("%w: a group needs at least one other member", models.ErrInvalidInput)
 	default:
@@ -226,6 +234,7 @@ func (s *chatService) ListConversations(
 	limit int32,
 	cursor string,
 	excludedUserIDs []string,
+	requestsOnly bool,
 ) (*models.InboxPage, error) {
 	viewer, err := parseID(viewerID, "viewer id")
 	if err != nil {
@@ -247,7 +256,7 @@ func (s *chatService) ListConversations(
 	}
 
 	// One extra row so has_more needs no COUNT.
-	rows, err := s.repo.ListConversations(ctx, viewer, position, fetch+1, excluded)
+	rows, err := s.repo.ListConversations(ctx, viewer, position, fetch+1, excluded, requestsOnly)
 	if err != nil {
 		return nil, fmt.Errorf("failed to load inbox: %w", err)
 	}
@@ -267,7 +276,55 @@ func (s *chatService) ListConversations(
 		return nil, fmt.Errorf("failed to count unread: %w", err)
 	}
 	page.TotalUnread = total
+
+	// Both tabs render the requests badge, so the count is part of every
+	// listing rather than a second round trip the client has to remember.
+	pending, err := s.repo.PendingRequestCount(ctx, viewer, excluded)
+	if err != nil {
+		return nil, fmt.Errorf("failed to count pending requests: %w", err)
+	}
+	page.PendingRequestCount = pending
+
 	return page, nil
+}
+
+// AcceptMessageRequest answers a request in the recipient's favour: the thread
+// becomes a normal conversation and the sender can be replied to.
+func (s *chatService) AcceptMessageRequest(ctx context.Context, conversationID, userID string) (*models.ConversationSummary, error) {
+	id, err := parseID(conversationID, "conversation id")
+	if err != nil {
+		return nil, err
+	}
+	viewer, err := parseID(userID, "user id")
+	if err != nil {
+		return nil, err
+	}
+
+	conversation, err := s.repo.AcceptMessageRequest(ctx, id, viewer)
+	if err != nil {
+		return nil, err
+	}
+
+	meta, err := s.hydrate(ctx, *conversation, viewer)
+	if err != nil {
+		return nil, err
+	}
+	return &meta, nil
+}
+
+// RejectMessageRequest deletes the pending thread without telling the sender
+// anything, which is the same signal they get from being ignored.
+func (s *chatService) RejectMessageRequest(ctx context.Context, conversationID, userID string) error {
+	id, err := parseID(conversationID, "conversation id")
+	if err != nil {
+		return err
+	}
+	viewer, err := parseID(userID, "user id")
+	if err != nil {
+		return err
+	}
+
+	return s.repo.RejectMessageRequest(ctx, id, viewer)
 }
 
 // TotalUnread counts every unread message across the viewer's threads, minus
@@ -298,12 +355,16 @@ func (s *chatService) SendMessage(ctx context.Context, conversationID, senderID,
 		return nil, fmt.Errorf("%w: message must be at most %d characters", models.ErrInvalidInput, maxMessageLength)
 	}
 
-	isMember, err := s.repo.IsParticipant(ctx, id, sender)
+	conversation, err := s.requireParticipant(ctx, id, sender)
 	if err != nil {
 		return nil, err
 	}
-	if !isMember {
-		return nil, models.ErrNotParticipant
+
+	// A pending request is the sender's thread to fill in and the recipient's
+	// to answer. Until they do, the recipient cannot write back in it; they
+	// accept it first and keep the whole exchange in one place.
+	if conversation.IsPendingRequestFor(sender) {
+		return nil, models.ErrMessageRequestPending
 	}
 
 	message, err := s.repo.SendMessage(ctx, id, sender, trimmed)

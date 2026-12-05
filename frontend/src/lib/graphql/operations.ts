@@ -214,6 +214,17 @@ export const operations = {
     query GetFollowStatus($followerId: String!, $followingId: String!) {
       getFollowStatus(followerId: $followerId, followingId: $followingId) {
         isFollowing
+        isRequested
+        followedBy
+      }
+    }
+  `,
+
+  /** The people a user follows, with names, for the new-message picker. */
+  followingUsers: /* GraphQL */ `
+    query GetFollowingUsers($userId: String!, $limit: Int) {
+      getFollowingUsers(userId: $userId, limit: $limit) {
+        ${USER_FIELDS}
       }
     }
   `,
@@ -229,6 +240,59 @@ export const operations = {
   unfollowUser: /* GraphQL */ `
     mutation UnfollowUser($input: UnfollowUserInput!) {
       unfollowUser(input: $input) {
+        message
+      }
+    }
+  `,
+
+  /** Incoming follow requests waiting on the signed-in user. */
+  followRequests: /* GraphQL */ `
+    query GetFollowRequests($userId: String!) {
+      getFollowRequests(userId: $userId) {
+        ${USER_FIELDS}
+      }
+    }
+  `,
+
+  /** One batch lookup for a page of people, used by the message picker. */
+  followRelations: /* GraphQL */ `
+    query GetFollowRelations($viewerId: String!, $userIds: [String!]!) {
+      getFollowRelations(viewerId: $viewerId, userIds: $userIds) {
+        userId
+        isFollowing
+        followsViewer
+        isRequested
+      }
+    }
+  `,
+
+  sendFollowRequest: /* GraphQL */ `
+    mutation SendFollowRequest($input: FollowUserInput!) {
+      sendFollowRequest(input: $input) {
+        message
+      }
+    }
+  `,
+
+  cancelFollowRequest: /* GraphQL */ `
+    mutation CancelFollowRequest($input: FollowUserInput!) {
+      cancelFollowRequest(input: $input) {
+        message
+      }
+    }
+  `,
+
+  acceptFollowRequest: /* GraphQL */ `
+    mutation AcceptFollowRequest($input: FollowUserInput!) {
+      acceptFollowRequest(input: $input) {
+        message
+      }
+    }
+  `,
+
+  rejectFollowRequest: /* GraphQL */ `
+    mutation RejectFollowRequest($input: FollowUserInput!) {
+      rejectFollowRequest(input: $input) {
         message
       }
     }
@@ -298,17 +362,20 @@ export const operations = {
 
   /* ---- Chat ------------------------------------------------------------ */
   conversations: /* GraphQL */ `
-    query MyConversations($limit: Int, $cursor: String) {
-      myConversations(limit: $limit, cursor: $cursor) {
+    query MyConversations($limit: Int, $cursor: String, $requestsOnly: Boolean) {
+      myConversations(limit: $limit, cursor: $cursor, requestsOnly: $requestsOnly) {
         hasMore
         nextCursor
         totalUnread
+        pendingRequestCount
         conversations {
           id
           type
           title
           createdBy
           unreadCount
+          requestStatus
+          requestedBy
           createdAt
           updatedAt
           participants {
@@ -385,6 +452,23 @@ export const operations = {
     }
   `,
 
+  acceptMessageRequest: /* GraphQL */ `
+    mutation AcceptMessageRequest($conversationId: ID!) {
+      acceptMessageRequest(conversationId: $conversationId) {
+        id
+        requestStatus
+        requestedBy
+        unreadCount
+      }
+    }
+  `,
+
+  rejectMessageRequest: /* GraphQL */ `
+    mutation RejectMessageRequest($conversationId: ID!) {
+      rejectMessageRequest(conversationId: $conversationId)
+    }
+  `,
+
   createConversation: /* GraphQL */ `
     mutation CreateConversation($input: CreateConversationInput!) {
       createConversation(input: $input) {
@@ -393,6 +477,8 @@ export const operations = {
         title
         createdBy
         unreadCount
+        requestStatus
+        requestedBy
         createdAt
         updatedAt
         participants {

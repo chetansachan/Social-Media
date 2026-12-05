@@ -15,6 +15,14 @@ const (
 	ConversationGroup  = "GROUP"
 )
 
+// Conversation request states stored in conversations.request_status. A
+// REQUESTED thread only appears in its recipient's requests tab until they
+// accept it; an accepted one is a normal thread.
+const (
+	RequestAccepted = "ACCEPTED"
+	RequestPending  = "REQUESTED"
+)
+
 type Conversation struct {
 	ID            uuid.UUID `json:"id"`
 	Type          string    `json:"type"`
@@ -23,6 +31,18 @@ type Conversation struct {
 	LastMessageAt time.Time `json:"last_message_at"`
 	CreatedAt     time.Time `json:"created_at"`
 	UpdatedAt     time.Time `json:"updated_at"`
+	// RequestStatus is RequestAccepted for a normal thread and RequestPending
+	// while the recipient has not answered; RequestedBy names the sender who
+	// opened it and is nil once accepted.
+	RequestStatus string     `json:"request_status"`
+	RequestedBy   *uuid.UUID `json:"requested_by,omitempty"`
+}
+
+// IsPendingRequestFor reports whether the thread is still waiting on this
+// viewer. The sender keeps access to their own request; it is the recipient
+// who has to answer.
+func (c Conversation) IsPendingRequestFor(userID uuid.UUID) bool {
+	return c.RequestStatus == RequestPending && c.RequestedBy != nil && *c.RequestedBy != userID
 }
 
 // Participant is a membership row plus that member's read watermark.
@@ -153,4 +173,7 @@ type InboxPage struct {
 	NextCursor    string
 	HasMore       bool
 	TotalUnread   int
+	// PendingRequestCount drives the badge on the requests tab, so it has to
+	// be present on both listings, not just the requests one.
+	PendingRequestCount int
 }

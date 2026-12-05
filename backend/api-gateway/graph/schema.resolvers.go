@@ -13,6 +13,7 @@ import (
 
 	"github.com/chetansachan/socialflow/api-gateway/graph/model"
 	socialflowpb "github.com/chetansachan/socialflow/proto"
+	"github.com/vektah/gqlparser/v2/gqlerror"
 )
 
 // HasLiked is the resolver for the hasLiked field.
@@ -261,6 +262,10 @@ func (r *mutationResolver) LikeComment(ctx context.Context, input model.LikeComm
 }
 
 // FollowUser is the resolver for the followUser field.
+//
+// A private account is asked, not followed: clicking Follow sends a request
+// and the follow only exists once the owner accepts. That keeps every surface
+// honest, not just the profile screen that labels the button itself.
 func (r *mutationResolver) FollowUser(ctx context.Context, input model.FollowUserInput) (*model.FollowUserResponse, error) {
 	principal, err := requireViewer(ctx)
 	if err != nil {
@@ -268,6 +273,33 @@ func (r *mutationResolver) FollowUser(ctx context.Context, input model.FollowUse
 	}
 	if err := requireSelf(principal, input.FollowerID); err != nil {
 		return nil, err
+	}
+
+	if r.UserClient != nil && r.FollowClient != nil {
+		target, lookupErr := r.UserClient.GetUserById(ctx, &socialflowpb.GetUserByIdRequest{Id: input.FollowingID})
+		if lookupErr != nil {
+			return nil, lookupErr
+		}
+		if !target.GetUser().GetIsPublic() {
+			state, stateErr := r.FollowClient.GetFollowStatus(ctx, &socialflowpb.GetFollowStatusRequest{
+				FollowerId:  principal.UserID,
+				FollowingId: input.FollowingID,
+			})
+			if stateErr != nil {
+				return nil, stateErr
+			}
+			// Already following, or the owner follows back: no approval needed.
+			if !state.GetIsFollowing() && !state.GetFollowedBy() {
+				requested, requestErr := r.FollowClient.SendFollowRequest(ctx, &socialflowpb.SendFollowRequestRequest{
+					RequesterId: principal.UserID,
+					TargetId:    input.FollowingID,
+				})
+				if requestErr != nil {
+					return nil, requestErr
+				}
+				return &model.FollowUserResponse{Message: requested.GetMessage()}, nil
+			}
+		}
 	}
 
 	res, err := r.FollowClient.FollowUser(ctx, &socialflowpb.FollowUserRequest{
@@ -327,6 +359,93 @@ func (r *mutationResolver) RemoveFollower(ctx context.Context, input model.Remov
 	return &model.RemoveFollowerResponse{
 		Message: res.GetMessage(),
 	}, nil
+}
+
+// SendFollowRequest is the resolver for the sendFollowRequest field. The
+// requester comes from the verified principal, so a client cannot ask on
+// someone else's behalf.
+func (r *mutationResolver) SendFollowRequest(ctx context.Context, input model.FollowUserInput) (*model.FollowUserResponse, error) {
+	principal, err := requireViewer(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := requireSelf(principal, input.FollowerID); err != nil {
+		return nil, err
+	}
+
+	res, err := r.FollowClient.SendFollowRequest(ctx, &socialflowpb.SendFollowRequestRequest{
+		RequesterId: principal.UserID,
+		TargetId:    input.FollowingID,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &model.FollowUserResponse{Message: res.GetMessage()}, nil
+}
+
+// CancelFollowRequest is the resolver for the cancelFollowRequest field.
+func (r *mutationResolver) CancelFollowRequest(ctx context.Context, input model.FollowUserInput) (*model.FollowUserResponse, error) {
+	principal, err := requireViewer(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := requireSelf(principal, input.FollowerID); err != nil {
+		return nil, err
+	}
+
+	res, err := r.FollowClient.CancelFollowRequest(ctx, &socialflowpb.CancelFollowRequestRequest{
+		RequesterId: principal.UserID,
+		TargetId:    input.FollowingID,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &model.FollowUserResponse{Message: res.GetMessage()}, nil
+}
+
+// AcceptFollowRequest is the resolver for the acceptFollowRequest field. Only
+// the target can answer, which is why the following id must be the caller.
+func (r *mutationResolver) AcceptFollowRequest(ctx context.Context, input model.FollowUserInput) (*model.FollowUserResponse, error) {
+	principal, err := requireViewer(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := requireSelf(principal, input.FollowingID); err != nil {
+		return nil, err
+	}
+
+	res, err := r.FollowClient.AcceptFollowRequest(ctx, &socialflowpb.AcceptFollowRequestRequest{
+		TargetId:    principal.UserID,
+		RequesterId: input.FollowerID,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &model.FollowUserResponse{Message: res.GetMessage()}, nil
+}
+
+// RejectFollowRequest is the resolver for the rejectFollowRequest field.
+func (r *mutationResolver) RejectFollowRequest(ctx context.Context, input model.FollowUserInput) (*model.FollowUserResponse, error) {
+	principal, err := requireViewer(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := requireSelf(principal, input.FollowingID); err != nil {
+		return nil, err
+	}
+
+	res, err := r.FollowClient.RejectFollowRequest(ctx, &socialflowpb.RejectFollowRequestRequest{
+		TargetId:    principal.UserID,
+		RequesterId: input.FollowerID,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &model.FollowUserResponse{Message: res.GetMessage()}, nil
 }
 
 // MarkNotificationAsRead is the resolver for the markNotificationAsRead field.
@@ -599,10 +718,31 @@ func (r *mutationResolver) CreateConversation(ctx context.Context, input model.C
 		return nil, err
 	}
 
+	// A group invite is explicit; a direct thread is the one case where the
+	// gateway has to know whether the recipient is reachable at all.
+	asRequest := false
+	if len(input.ParticipantIds) == 1 && derefString(input.Title) == "" {
+		recipientID := input.ParticipantIds[0]
+		if recipientID != principal.UserID {
+			allowed, request, policyErr := r.messagePolicy(ctx, principal.UserID, recipientID)
+			if policyErr != nil {
+				return nil, policyErr
+			}
+			if !allowed {
+				return nil, &gqlerror.Error{
+					Message:    "You can't message a private account.",
+					Extensions: map[string]any{"code": "FORBIDDEN"},
+				}
+			}
+			asRequest = request
+		}
+	}
+
 	res, err := r.ChatClient.CreateConversation(ctx, &socialflowpb.CreateConversationRequest{
 		CreatorId:      principal.UserID,
 		ParticipantIds: input.ParticipantIds,
 		Title:          derefString(input.Title),
+		AsRequest:      asRequest,
 	})
 	if err != nil {
 		return nil, err
@@ -646,6 +786,41 @@ func (r *mutationResolver) MarkConversationRead(ctx context.Context, conversatio
 	}
 
 	return res.GetSuccess(), nil
+}
+
+// AcceptMessageRequest is the resolver for the acceptMessageRequest field. The
+// service checks that the caller is the one being asked.
+func (r *mutationResolver) AcceptMessageRequest(ctx context.Context, conversationID string) (*model.Conversation, error) {
+	principal, err := requireViewer(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	res, err := r.ChatClient.AcceptMessageRequest(ctx, &socialflowpb.AcceptMessageRequestRequest{
+		ConversationId: conversationID,
+		UserId:         principal.UserID,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return hydrateConversation(ctx, toModelConversation(res.GetConversation()))
+}
+
+// RejectMessageRequest is the resolver for the rejectMessageRequest field.
+func (r *mutationResolver) RejectMessageRequest(ctx context.Context, conversationID string) (bool, error) {
+	principal, err := requireViewer(ctx)
+	if err != nil {
+		return false, err
+	}
+
+	if _, err := r.ChatClient.RejectMessageRequest(ctx, &socialflowpb.RejectMessageRequestRequest{
+		ConversationId: conversationID,
+		UserId:         principal.UserID,
+	}); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 // SetTyping is the resolver for the setTyping field.
@@ -778,6 +953,18 @@ func (r *queryResolver) GetPostByID(ctx context.Context, id string) (*model.Post
 		return nil, err
 	}
 
+	// A shared link must not open a private account's post by guessing its id.
+	viewable, err := r.canViewAuthorContent(ctx, res.GetPost().GetAuthorId())
+	if err != nil {
+		return nil, err
+	}
+	if !viewable {
+		return nil, &gqlerror.Error{
+			Message:    "This account is private.",
+			Extensions: map[string]any{"code": "NOT_FOUND"},
+		}
+	}
+
 	return toModelPost(res.GetPost()), nil
 }
 
@@ -803,6 +990,15 @@ func (r *queryResolver) GetArchivedPostByID(ctx context.Context, id string) (*mo
 
 // GetAllPost is the resolver for the getAllPost field.
 func (r *queryResolver) GetAllPost(ctx context.Context, authorID string) ([]*model.Post, error) {
+	// A private profile keeps its grid closed until it accepts the follow.
+	viewable, err := r.canViewAuthorContent(ctx, authorID)
+	if err != nil {
+		return nil, err
+	}
+	if !viewable {
+		return []*model.Post{}, nil
+	}
+
 	res, err := r.PostClient.GetAllPosts(ctx, &socialflowpb.AllPostRequest{
 		AuthorId: authorID,
 	})
@@ -987,6 +1183,33 @@ func (r *queryResolver) GetFollowing(ctx context.Context, userID string) ([]stri
 	return res.GetFollowingIds(), nil
 }
 
+// GetFollowingUsers is the resolver for the getFollowingUsers field. The ids
+// come back in follow order; the user records follow through the request-scoped
+// loader so a picker page is one batched lookup instead of one per row.
+func (r *queryResolver) GetFollowingUsers(ctx context.Context, userID string, limit *int32) ([]*model.User, error) {
+	res, err := r.FollowClient.GetFollowing(ctx, &socialflowpb.GetFollowingRequest{
+		UserId: userID,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	ids := res.GetFollowingIds()
+	if max := int(clampPageSize(limit, defaultFollowingPickerSize, maxFollowingPickerSize)); len(ids) > max {
+		ids = ids[:max]
+	}
+
+	users := make([]*model.User, 0, len(ids))
+	for _, id := range ids {
+		user, err := loadAuthor(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		users = append(users, user)
+	}
+	return users, nil
+}
+
 // GetFollowCounts is the resolver for the getFollowCounts field.
 func (r *queryResolver) GetFollowCounts(ctx context.Context, userID string) (*model.FollowCountsResponse, error) {
 	res, err := r.FollowClient.GetFollowCounts(ctx, &socialflowpb.GetFollowCountsRequest{
@@ -1014,7 +1237,70 @@ func (r *queryResolver) GetFollowStatus(ctx context.Context, followerID string, 
 
 	return &model.FollowStatusResponse{
 		IsFollowing: res.GetIsFollowing(),
+		IsRequested: res.GetIsRequested(),
+		FollowedBy:  res.GetFollowedBy(),
 	}, nil
+}
+
+// GetFollowRequests is the resolver for the getFollowRequests field. Requests
+// are the recipient's to read, never a public follower list.
+func (r *queryResolver) GetFollowRequests(ctx context.Context, userID string) ([]*model.User, error) {
+	principal, err := requireViewer(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := requireSelf(principal, userID); err != nil {
+		return nil, err
+	}
+
+	res, err := r.FollowClient.GetFollowRequests(ctx, &socialflowpb.GetFollowRequestsRequest{
+		UserId: principal.UserID,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	users := make([]*model.User, 0, len(res.GetRequesterIds()))
+	for _, requesterID := range res.GetRequesterIds() {
+		user, err := loadAuthor(ctx, requesterID)
+		if err != nil {
+			return nil, err
+		}
+		users = append(users, user)
+	}
+	return users, nil
+}
+
+// GetFollowRelations is the resolver for the getFollowRelations field. It is the
+// batch lookup behind a page of people, so the message picker can label every
+// row without a request per row.
+func (r *queryResolver) GetFollowRelations(ctx context.Context, viewerID string, userIds []string) ([]*model.FollowRelation, error) {
+	principal, err := requireViewer(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := requireSelf(principal, viewerID); err != nil {
+		return nil, err
+	}
+
+	res, err := r.FollowClient.GetFollowRelations(ctx, &socialflowpb.GetFollowRelationsRequest{
+		ViewerId: principal.UserID,
+		UserIds:  userIds,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	relations := make([]*model.FollowRelation, 0, len(res.GetRelations()))
+	for _, relation := range res.GetRelations() {
+		relations = append(relations, &model.FollowRelation{
+			UserID:        relation.GetUserId(),
+			IsFollowing:   relation.GetIsFollowing(),
+			FollowsViewer: relation.GetFollowsViewer(),
+			IsRequested:   relation.GetIsRequested(),
+		})
+	}
+	return relations, nil
 }
 
 // GetFeed is the resolver for the getFeed field.
@@ -1247,8 +1533,22 @@ func (r *queryResolver) SearchPosts(ctx context.Context, query string, limit *in
 	}
 
 	posts := make([]*model.Post, 0, len(res.GetPosts()))
+	// Search must not become a back door into a private grid: one visibility
+	// answer per distinct author, then drop the rows that fail it.
+	visibility := make(map[string]bool, len(res.GetPosts()))
 	for _, post := range res.GetPosts() {
-		posts = append(posts, toModelPost(post))
+		authorID := post.GetAuthorId()
+		allowed, ok := visibility[authorID]
+		if !ok {
+			allowed, err = r.canViewAuthorContent(ctx, authorID)
+			if err != nil {
+				return nil, err
+			}
+			visibility[authorID] = allowed
+		}
+		if allowed {
+			posts = append(posts, toModelPost(post))
+		}
 	}
 	return posts, nil
 }
@@ -1271,7 +1571,7 @@ func (r *queryResolver) SearchUsers(ctx context.Context, query string, limit *in
 }
 
 // MyConversations is the resolver for the myConversations field.
-func (r *queryResolver) MyConversations(ctx context.Context, limit *int32, cursor *string) (*model.ConversationConnection, error) {
+func (r *queryResolver) MyConversations(ctx context.Context, limit *int32, cursor *string, requestsOnly *bool) (*model.ConversationConnection, error) {
 	principal, err := requireViewer(ctx)
 	if err != nil {
 		return nil, err
@@ -1282,6 +1582,7 @@ func (r *queryResolver) MyConversations(ctx context.Context, limit *int32, curso
 		Limit:          clampPageSize(limit, defaultConversationPageSize, maxConversationPageSize),
 		Cursor:         derefString(cursor),
 		ExcludeUserIds: r.blockedUserIDs(ctx, principal),
+		RequestsOnly:   requestsOnly != nil && *requestsOnly,
 	})
 	if err != nil {
 		return nil, err
@@ -1297,9 +1598,10 @@ func (r *queryResolver) MyConversations(ctx context.Context, limit *int32, curso
 	}
 
 	connection := &model.ConversationConnection{
-		Conversations: conversations,
-		HasMore:       res.GetHasMore(),
-		TotalUnread:   res.GetTotalUnread(),
+		Conversations:       conversations,
+		HasMore:             res.GetHasMore(),
+		TotalUnread:         res.GetTotalUnread(),
+		PendingRequestCount: res.GetPendingRequestCount(),
 	}
 	if next := res.GetNextCursor(); next != "" {
 		connection.NextCursor = &next

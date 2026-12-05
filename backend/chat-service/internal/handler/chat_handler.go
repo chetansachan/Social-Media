@@ -32,9 +32,24 @@ func chatStatus(err error) error {
 		return status.Error(codes.NotFound, err.Error())
 	case errors.Is(err, models.ErrInvalidInput), errors.Is(err, models.ErrCannotModerateSelf):
 		return status.Error(codes.InvalidArgument, err.Error())
+	case errors.Is(err, models.ErrMessageRequestNotFound):
+		return status.Error(codes.NotFound, err.Error())
+	case errors.Is(err, models.ErrMessageRequestPending):
+		// FailedPrecondition, not PermissionDenied: the caller is a member and
+		// has to answer a prompt, not gain a permission.
+		return status.Error(codes.FailedPrecondition, err.Error())
 	default:
 		return status.Error(codes.Internal, err.Error())
 	}
+}
+
+// conversationRequestStatusToProto keeps an unset status readable as accepted:
+// rows written before requests existed are normal threads, not requests.
+func conversationRequestStatusToProto(value string) chatpb.ConversationRequestStatus {
+	if value == models.RequestPending {
+		return chatpb.ConversationRequestStatus_CONVERSATION_REQUEST_STATUS_REQUESTED
+	}
+	return chatpb.ConversationRequestStatus_CONVERSATION_REQUEST_STATUS_ACCEPTED
 }
 
 func conversationTypeToProto(value string) chatpb.ConversationType {
@@ -46,13 +61,18 @@ func conversationTypeToProto(value string) chatpb.ConversationType {
 
 func toProtoConversation(meta models.ConversationSummary) *chatpb.Conversation {
 	conversation := &chatpb.Conversation{
-		Id:          meta.Conversation.ID.String(),
-		Type:        conversationTypeToProto(meta.Conversation.Type),
-		Title:       meta.Conversation.Title,
-		CreatedBy:   meta.Conversation.CreatedBy.String(),
-		UnreadCount: int32(meta.UnreadCount),
-		CreatedAt:   meta.Conversation.CreatedAt.Format(time.RFC3339),
-		UpdatedAt:   meta.Conversation.UpdatedAt.Format(time.RFC3339),
+		Id:            meta.Conversation.ID.String(),
+		Type:          conversationTypeToProto(meta.Conversation.Type),
+		Title:         meta.Conversation.Title,
+		CreatedBy:     meta.Conversation.CreatedBy.String(),
+		UnreadCount:   int32(meta.UnreadCount),
+		CreatedAt:     meta.Conversation.CreatedAt.Format(time.RFC3339),
+		UpdatedAt:     meta.Conversation.UpdatedAt.Format(time.RFC3339),
+		RequestStatus: conversationRequestStatusToProto(meta.Conversation.RequestStatus),
+	}
+
+	if meta.Conversation.RequestedBy != nil {
+		conversation.RequestedBy = meta.Conversation.RequestedBy.String()
 	}
 
 	for _, participant := range meta.Participants {
@@ -84,7 +104,7 @@ func toProtoMessage(message *models.Message) *chatpb.Message {
 }
 
 func (h *ChatHandler) CreateConversation(ctx context.Context, req *chatpb.CreateConversationRequest) (*chatpb.ConversationResponse, error) {
-	meta, err := h.chatService.CreateConversation(ctx, req.GetCreatorId(), req.GetParticipantIds(), req.GetTitle())
+	meta, err := h.chatService.CreateConversation(ctx, req.GetCreatorId(), req.GetParticipantIds(), req.GetTitle(), req.GetAsRequest())
 	if err != nil {
 		return nil, chatStatus(err)
 	}
@@ -100,7 +120,7 @@ func (h *ChatHandler) GetConversation(ctx context.Context, req *chatpb.GetConver
 }
 
 func (h *ChatHandler) ListConversations(ctx context.Context, req *chatpb.ListConversationsRequest) (*chatpb.ListConversationsResponse, error) {
-	page, err := h.chatService.ListConversations(ctx, req.GetViewerId(), req.GetLimit(), req.GetCursor(), req.GetExcludeUserIds())
+	page, err := h.chatService.ListConversations(ctx, req.GetViewerId(), req.GetLimit(), req.GetCursor(), req.GetExcludeUserIds(), req.GetRequestsOnly())
 	if err != nil {
 		return nil, chatStatus(err)
 	}
@@ -111,11 +131,27 @@ func (h *ChatHandler) ListConversations(ctx context.Context, req *chatpb.ListCon
 	}
 
 	return &chatpb.ListConversationsResponse{
-		Conversations: conversations,
-		NextCursor:    page.NextCursor,
-		HasMore:       page.HasMore,
-		TotalUnread:   int32(page.TotalUnread),
+		Conversations:       conversations,
+		NextCursor:          page.NextCursor,
+		HasMore:             page.HasMore,
+		TotalUnread:         int32(page.TotalUnread),
+		PendingRequestCount: int32(page.PendingRequestCount),
 	}, nil
+}
+
+func (h *ChatHandler) AcceptMessageRequest(ctx context.Context, req *chatpb.AcceptMessageRequestRequest) (*chatpb.AcceptMessageRequestResponse, error) {
+	meta, err := h.chatService.AcceptMessageRequest(ctx, req.GetConversationId(), req.GetUserId())
+	if err != nil {
+		return nil, chatStatus(err)
+	}
+	return &chatpb.AcceptMessageRequestResponse{Conversation: toProtoConversation(*meta)}, nil
+}
+
+func (h *ChatHandler) RejectMessageRequest(ctx context.Context, req *chatpb.RejectMessageRequestRequest) (*chatpb.RejectMessageRequestResponse, error) {
+	if err := h.chatService.RejectMessageRequest(ctx, req.GetConversationId(), req.GetUserId()); err != nil {
+		return nil, chatStatus(err)
+	}
+	return &chatpb.RejectMessageRequestResponse{Message: "message request rejected"}, nil
 }
 
 func (h *ChatHandler) SendMessage(ctx context.Context, req *chatpb.SendMessageRequest) (*chatpb.SendMessageResponse, error) {

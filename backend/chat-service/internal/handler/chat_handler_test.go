@@ -31,9 +31,24 @@ type fakeChatService struct {
 	lastExcluded       []string
 	lastContent        string
 	lastIsTyping       bool
+	lastAsRequest      bool
+	lastRequestsOnly   bool
 }
 
-func (s *fakeChatService) CreateConversation(ctx context.Context, creatorID string, participantIDs []string, title string) (*models.ConversationSummary, error) {
+func (s *fakeChatService) AcceptMessageRequest(ctx context.Context, conversationID, userID string) (*models.ConversationSummary, error) {
+	s.lastConversationID = conversationID
+	s.lastViewerID = userID
+	return &s.summary, s.err
+}
+
+func (s *fakeChatService) RejectMessageRequest(ctx context.Context, conversationID, userID string) error {
+	s.lastConversationID = conversationID
+	s.lastViewerID = userID
+	return s.err
+}
+
+func (s *fakeChatService) CreateConversation(ctx context.Context, creatorID string, participantIDs []string, title string, asRequest bool) (*models.ConversationSummary, error) {
+	s.lastAsRequest = asRequest
 	s.lastParticipantIDs = participantIDs
 	s.lastTitle = title
 	return &s.summary, s.err
@@ -45,9 +60,10 @@ func (s *fakeChatService) GetConversation(ctx context.Context, conversationID, v
 	return &s.summary, s.err
 }
 
-func (s *fakeChatService) ListConversations(ctx context.Context, viewerID string, limit int32, cursor string, excludedUserIDs []string) (*models.InboxPage, error) {
+func (s *fakeChatService) ListConversations(ctx context.Context, viewerID string, limit int32, cursor string, excludedUserIDs []string, requestsOnly bool) (*models.InboxPage, error) {
 	s.lastViewerID = viewerID
 	s.lastExcluded = excludedUserIDs
+	s.lastRequestsOnly = requestsOnly
 	return s.inbox, s.err
 }
 

@@ -2,7 +2,7 @@
 // versions:
 // - protoc-gen-go-grpc v1.6.2
 // - protoc             v7.36.0
-// source: chat.proto
+// source: proto/chat.proto
 
 package proto
 
@@ -19,16 +19,18 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ChatService_CreateConversation_FullMethodName = "/chat.ChatService/CreateConversation"
-	ChatService_GetConversation_FullMethodName    = "/chat.ChatService/GetConversation"
-	ChatService_ListConversations_FullMethodName  = "/chat.ChatService/ListConversations"
-	ChatService_SendMessage_FullMethodName        = "/chat.ChatService/SendMessage"
-	ChatService_GetMessages_FullMethodName        = "/chat.ChatService/GetMessages"
-	ChatService_MarkRead_FullMethodName           = "/chat.ChatService/MarkRead"
-	ChatService_Typing_FullMethodName             = "/chat.ChatService/Typing"
-	ChatService_DeleteMessage_FullMethodName      = "/chat.ChatService/DeleteMessage"
-	ChatService_Heartbeat_FullMethodName          = "/chat.ChatService/Heartbeat"
-	ChatService_GetPresence_FullMethodName        = "/chat.ChatService/GetPresence"
+	ChatService_CreateConversation_FullMethodName   = "/chat.ChatService/CreateConversation"
+	ChatService_GetConversation_FullMethodName      = "/chat.ChatService/GetConversation"
+	ChatService_ListConversations_FullMethodName    = "/chat.ChatService/ListConversations"
+	ChatService_SendMessage_FullMethodName          = "/chat.ChatService/SendMessage"
+	ChatService_GetMessages_FullMethodName          = "/chat.ChatService/GetMessages"
+	ChatService_MarkRead_FullMethodName             = "/chat.ChatService/MarkRead"
+	ChatService_Typing_FullMethodName               = "/chat.ChatService/Typing"
+	ChatService_DeleteMessage_FullMethodName        = "/chat.ChatService/DeleteMessage"
+	ChatService_Heartbeat_FullMethodName            = "/chat.ChatService/Heartbeat"
+	ChatService_GetPresence_FullMethodName          = "/chat.ChatService/GetPresence"
+	ChatService_AcceptMessageRequest_FullMethodName = "/chat.ChatService/AcceptMessageRequest"
+	ChatService_RejectMessageRequest_FullMethodName = "/chat.ChatService/RejectMessageRequest"
 )
 
 // ChatServiceClient is the client API for ChatService service.
@@ -48,6 +50,11 @@ type ChatServiceClient interface {
 	DeleteMessage(ctx context.Context, in *DeleteMessageRequest, opts ...grpc.CallOption) (*DeleteMessageResponse, error)
 	Heartbeat(ctx context.Context, in *HeartbeatRequest, opts ...grpc.CallOption) (*PresenceResponse, error)
 	GetPresence(ctx context.Context, in *GetPresenceRequest, opts ...grpc.CallOption) (*PresenceResponse, error)
+	// Message requests. A direct thread opened without either side following
+	// the other starts as REQUESTED: the recipient sees it in their request
+	// list and accepts or rejects it before the thread joins the inbox.
+	AcceptMessageRequest(ctx context.Context, in *AcceptMessageRequestRequest, opts ...grpc.CallOption) (*AcceptMessageRequestResponse, error)
+	RejectMessageRequest(ctx context.Context, in *RejectMessageRequestRequest, opts ...grpc.CallOption) (*RejectMessageRequestResponse, error)
 }
 
 type chatServiceClient struct {
@@ -158,6 +165,26 @@ func (c *chatServiceClient) GetPresence(ctx context.Context, in *GetPresenceRequ
 	return out, nil
 }
 
+func (c *chatServiceClient) AcceptMessageRequest(ctx context.Context, in *AcceptMessageRequestRequest, opts ...grpc.CallOption) (*AcceptMessageRequestResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AcceptMessageRequestResponse)
+	err := c.cc.Invoke(ctx, ChatService_AcceptMessageRequest_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *chatServiceClient) RejectMessageRequest(ctx context.Context, in *RejectMessageRequestRequest, opts ...grpc.CallOption) (*RejectMessageRequestResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RejectMessageRequestResponse)
+	err := c.cc.Invoke(ctx, ChatService_RejectMessageRequest_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ChatServiceServer is the server API for ChatService service.
 // All implementations must embed UnimplementedChatServiceServer
 // for forward compatibility.
@@ -175,6 +202,11 @@ type ChatServiceServer interface {
 	DeleteMessage(context.Context, *DeleteMessageRequest) (*DeleteMessageResponse, error)
 	Heartbeat(context.Context, *HeartbeatRequest) (*PresenceResponse, error)
 	GetPresence(context.Context, *GetPresenceRequest) (*PresenceResponse, error)
+	// Message requests. A direct thread opened without either side following
+	// the other starts as REQUESTED: the recipient sees it in their request
+	// list and accepts or rejects it before the thread joins the inbox.
+	AcceptMessageRequest(context.Context, *AcceptMessageRequestRequest) (*AcceptMessageRequestResponse, error)
+	RejectMessageRequest(context.Context, *RejectMessageRequestRequest) (*RejectMessageRequestResponse, error)
 	mustEmbedUnimplementedChatServiceServer()
 }
 
@@ -214,6 +246,12 @@ func (UnimplementedChatServiceServer) Heartbeat(context.Context, *HeartbeatReque
 }
 func (UnimplementedChatServiceServer) GetPresence(context.Context, *GetPresenceRequest) (*PresenceResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetPresence not implemented")
+}
+func (UnimplementedChatServiceServer) AcceptMessageRequest(context.Context, *AcceptMessageRequestRequest) (*AcceptMessageRequestResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method AcceptMessageRequest not implemented")
+}
+func (UnimplementedChatServiceServer) RejectMessageRequest(context.Context, *RejectMessageRequestRequest) (*RejectMessageRequestResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RejectMessageRequest not implemented")
 }
 func (UnimplementedChatServiceServer) mustEmbedUnimplementedChatServiceServer() {}
 func (UnimplementedChatServiceServer) testEmbeddedByValue()                     {}
@@ -416,6 +454,42 @@ func _ChatService_GetPresence_Handler(srv interface{}, ctx context.Context, dec 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ChatService_AcceptMessageRequest_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AcceptMessageRequestRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ChatServiceServer).AcceptMessageRequest(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ChatService_AcceptMessageRequest_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ChatServiceServer).AcceptMessageRequest(ctx, req.(*AcceptMessageRequestRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ChatService_RejectMessageRequest_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RejectMessageRequestRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ChatServiceServer).RejectMessageRequest(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ChatService_RejectMessageRequest_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ChatServiceServer).RejectMessageRequest(ctx, req.(*RejectMessageRequestRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ChatService_ServiceDesc is the grpc.ServiceDesc for ChatService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -463,7 +537,15 @@ var ChatService_ServiceDesc = grpc.ServiceDesc{
 			MethodName: "GetPresence",
 			Handler:    _ChatService_GetPresence_Handler,
 		},
+		{
+			MethodName: "AcceptMessageRequest",
+			Handler:    _ChatService_AcceptMessageRequest_Handler,
+		},
+		{
+			MethodName: "RejectMessageRequest",
+			Handler:    _ChatService_RejectMessageRequest_Handler,
+		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "chat.proto",
+	Metadata: "proto/chat.proto",
 }

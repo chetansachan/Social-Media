@@ -133,8 +133,17 @@ type Conversation {
     # The newest message in the thread, or null while the thread is empty.
     lastMessage: Message
     unreadCount: Int!
+    # REQUESTED while the recipient has not answered; otherwise ACCEPTED.
+    requestStatus: ConversationRequestStatus!
+    # Who opened the request; null once it is accepted.
+    requestedBy: String
     createdAt: String!
     updatedAt: String!
+}
+
+enum ConversationRequestStatus {
+    ACCEPTED
+    REQUESTED
 }
 
 type ConversationConnection {
@@ -143,6 +152,8 @@ type ConversationConnection {
     hasMore: Boolean!
     # Badge across every thread, not just this page.
     totalUnread: Int!
+    # Incoming threads still waiting on this viewer, across every page.
+    pendingRequestCount: Int!
 }
 
 type MessageConnection {
@@ -298,8 +309,14 @@ type Query {
 
     getFollowers(userId: String!): [String!]!
     getFollowing(userId: String!): [String!]!
+    # The following list hydrated with user records, for the message picker.
+    getFollowingUsers(userId: String!, limit: Int): [User!]!
     getFollowCounts(userId: String!): FollowCountsResponse!
     getFollowStatus(followerId: String!, followingId: String!): FollowStatusResponse! @auth
+    # Pending requests this user received. Only the recipient can read them.
+    getFollowRequests(userId: String!): [User!]! @auth
+    # Batch form of getFollowStatus for a page of people (the message picker).
+    getFollowRelations(viewerId: String!, userIds: [String!]!): [FollowRelation!]! @auth
 
     getFeed(limit: Int, cursor: String): FeedResponse! @auth
     getNotifications(limit: Int, cursor: String, filter: NotificationType): NotificationResponse! @auth
@@ -323,7 +340,8 @@ type Query {
 
     # Chat. Every read is scoped to the caller and membership is checked by the
     # service, so the gateway never needs to know who belongs to a thread.
-    myConversations(limit: Int, cursor: String): ConversationConnection! @auth
+    # requestsOnly switches the inbox for the message-requests tab.
+    myConversations(limit: Int, cursor: String, requestsOnly: Boolean): ConversationConnection! @auth
     getConversation(id: ID!): Conversation! @auth
     getMessages(conversationId: ID!, limit: Int, cursor: String): MessageConnection! @auth
     # Heartbeat timestamps in unix milliseconds; absent users are offline.
@@ -344,6 +362,11 @@ type Mutation {
     followUser(input: FollowUserInput!): FollowUserResponse! @auth
     unfollowUser(input: UnfollowUserInput!): UnfollowUserResponse! @auth
     removeFollower(input: RemoveFollowerInput!): RemoveFollowerResponse! @auth
+    # A private account must approve a follow request before its posts open.
+    sendFollowRequest(input: FollowUserInput!): FollowUserResponse! @auth
+    cancelFollowRequest(input: FollowUserInput!): FollowUserResponse! @auth
+    acceptFollowRequest(input: FollowUserInput!): FollowUserResponse! @auth
+    rejectFollowRequest(input: FollowUserInput!): FollowUserResponse! @auth
 
     markNotificationAsRead(notificationIds: [ID!]!): Boolean! @auth
     markAllNotificationsAsRead: Boolean! @auth
@@ -365,6 +388,8 @@ type Mutation {
     createConversation(input: CreateConversationInput!): Conversation! @auth
     sendMessage(input: SendMessageInput!): Message! @auth
     markConversationRead(conversationId: ID!): Boolean! @auth
+    acceptMessageRequest(conversationId: ID!): Conversation! @auth
+    rejectMessageRequest(conversationId: ID!): Boolean! @auth
     setTyping(input: TypingInput!): [String!]! @auth
     deleteMessage(id: ID!): Boolean! @auth
 }
@@ -510,6 +535,18 @@ type FollowCountsResponse {
 
 type FollowStatusResponse {
     isFollowing: Boolean!
+    # A request the caller sent is pending; it is not a follow yet.
+    isRequested: Boolean!
+    # The other person already follows the caller.
+    followedBy: Boolean!
+}
+
+# One row of the batch follow lookup used by the message picker.
+type FollowRelation {
+    userId: String!
+    isFollowing: Boolean!
+    followsViewer: Boolean!
+    isRequested: Boolean!
 }
 
 input UpdateNotificationSettingsInput {

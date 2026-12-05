@@ -4,6 +4,9 @@ package follow;
 
 option go_package = "github.com/chetansachan/socialflow/proto";
 
+// FollowService owns the follow graph. A follow is either immediate (public
+// account) or arrives as a pending request the target must accept before the
+// edge exists, so every read distinguishes an accepted follow from a request.
 service FollowService {
     rpc FollowUser(FollowUserRequest) returns (FollowUserResponse);
     rpc UnfollowUser(UnfollowUserRequest) returns (UnfollowUserResponse);
@@ -12,6 +15,19 @@ service FollowService {
     rpc GetFollowCounts(GetFollowCountsRequest) returns (GetFollowCountsResponse);
     rpc GetFollowStatus(GetFollowStatusRequest) returns (GetFollowStatusResponse);
     rpc RemoveFollower(RemoveFollowerRequest) returns (RemoveFollowerResponse);
+
+    // Pending follow requests. Accepting a request creates the follow edge in
+    // the same transaction, so a request is never "accepted" without a follow.
+    rpc SendFollowRequest(SendFollowRequestRequest) returns (SendFollowRequestResponse);
+    rpc CancelFollowRequest(CancelFollowRequestRequest) returns (CancelFollowRequestResponse);
+    rpc AcceptFollowRequest(AcceptFollowRequestRequest) returns (AcceptFollowRequestResponse);
+    rpc RejectFollowRequest(RejectFollowRequestRequest) returns (RejectFollowRequestResponse);
+    // Incoming requests waiting on this user, newest first.
+    rpc GetFollowRequests(GetFollowRequestsRequest) returns (GetFollowRequestsResponse);
+
+    // Batch relationship lookup for a page of people, so the message picker and
+    // search results cost one round trip instead of two per row.
+    rpc GetFollowRelations(GetFollowRelationsRequest) returns (GetFollowRelationsResponse);
 }
 
 message FollowUserRequest {
@@ -63,7 +79,12 @@ message GetFollowStatusRequest {
 }
 
 message GetFollowStatusResponse {
+    // An accepted edge exists: follower_id follows following_id.
     bool is_following = 1;
+    // follower_id has asked to follow following_id and is waiting on approval.
+    bool is_requested = 2;
+    // The direction reversed: following_id follows follower_id.
+    bool followed_by = 3;
 }
 
 message RemoveFollowerRequest {
@@ -73,4 +94,67 @@ message RemoveFollowerRequest {
 
 message RemoveFollowerResponse {
     string message = 1;
+}
+
+message SendFollowRequestRequest {
+    string requester_id = 1;
+    string target_id = 2;
+}
+
+message SendFollowRequestResponse {
+    string message = 1;
+}
+
+message CancelFollowRequestRequest {
+    string requester_id = 1;
+    string target_id = 2;
+}
+
+message CancelFollowRequestResponse {
+    string message = 1;
+}
+
+message AcceptFollowRequestRequest {
+    // The user the request is addressed to. Only this user may accept it.
+    string target_id = 1;
+    // The user who asked to follow them.
+    string requester_id = 2;
+}
+
+message AcceptFollowRequestResponse {
+    string message = 1;
+}
+
+message RejectFollowRequestRequest {
+    string target_id = 1;
+    string requester_id = 2;
+}
+
+message RejectFollowRequestResponse {
+    string message = 1;
+}
+
+message GetFollowRequestsRequest {
+    string user_id = 1;
+}
+
+message GetFollowRequestsResponse {
+    repeated string requester_ids = 1;
+}
+
+message GetFollowRelationsRequest {
+    // The perspective all flags are answered from.
+    string viewer_id = 1;
+    repeated string user_ids = 2;
+}
+
+message FollowRelation {
+    string user_id = 1;
+    bool is_following = 2;
+    bool follows_viewer = 3;
+    bool is_requested = 4;
+}
+
+message GetFollowRelationsResponse {
+    repeated FollowRelation relations = 1;
 }

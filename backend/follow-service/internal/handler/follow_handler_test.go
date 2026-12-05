@@ -21,9 +21,11 @@ type fakeFollowService struct {
 	err error
 
 	// Counts and status answers for the read RPCs.
-	followers []string
-	following []string
-	status    bool
+	followers  []string
+	following  []string
+	state      models.FollowState
+	requesters []string
+	relations  []models.FollowRelation
 
 	lastFollow   [2]string
 	lastUnfollow [2]string
@@ -65,9 +67,23 @@ func (s *fakeFollowService) GetFollowCounts(ctx context.Context, userID string) 
 	return &models.FollowCounts{FollowersCount: 3, FollowingCount: 5}, nil
 }
 
-func (s *fakeFollowService) GetFollowStatus(ctx context.Context, followerID, followingID string) (bool, error) {
-	s.lastStatus = [2]string{followerID, followingID}
-	return s.status, s.err
+func (s *fakeFollowService) GetFollowState(ctx context.Context, viewerID, targetID string) (*models.FollowState, error) {
+	s.lastStatus = [2]string{viewerID, targetID}
+	if s.err != nil {
+		return nil, s.err
+	}
+	state := s.state
+	return &state, nil
+}
+
+func (s *fakeFollowService) GetFollowRequests(ctx context.Context, userID string) ([]string, error) {
+	s.lastGet = userID
+	return s.requesters, s.err
+}
+
+func (s *fakeFollowService) GetFollowRelations(ctx context.Context, viewerID string, userIDs []string) ([]models.FollowRelation, error) {
+	s.lastGet = viewerID
+	return s.relations, s.err
 }
 
 func TestFollowUserForwardsBothIds(t *testing.T) {
@@ -193,7 +209,7 @@ func TestReadRPCsForwardTheSubject(t *testing.T) {
 	service := &fakeFollowService{
 		followers: []string{uuid.New().String(), uuid.New().String()},
 		following: []string{uuid.New().String()},
-		status:    true,
+		state:     models.FollowState{IsFollowing: true},
 	}
 	h := NewFollowHandler(service)
 	user := uuid.New().String()
@@ -227,7 +243,7 @@ func TestReadRPCsForwardTheSubject(t *testing.T) {
 
 	follower := uuid.New().String()
 	followingUser := uuid.New().String()
-	isFollowing, err := h.GetFollowStatus(context.Background(), &followpb.GetFollowStatusRequest{
+	status, err := h.GetFollowStatus(context.Background(), &followpb.GetFollowStatusRequest{
 		FollowerId:  follower,
 		FollowingId: followingUser,
 	})
@@ -237,7 +253,7 @@ func TestReadRPCsForwardTheSubject(t *testing.T) {
 	if service.lastStatus != [2]string{follower, followingUser} {
 		t.Fatalf("service status args = %v", service.lastStatus)
 	}
-	if !isFollowing.GetIsFollowing() {
+	if !status.GetIsFollowing() {
 		t.Fatal("the follow button would render the wrong state")
 	}
 }

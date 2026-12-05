@@ -131,6 +131,12 @@ export type ConversationParticipant = {
   user: User;
 };
 
+/**
+ * How a thread reached the inbox. A REQUESTED thread is one a stranger
+ * opened; it only becomes a normal conversation once the recipient accepts.
+ */
+export type ConversationRequestStatus = "ACCEPTED" | "REQUESTED";
+
 export type Conversation = {
   id: string;
   type: string;
@@ -139,6 +145,9 @@ export type Conversation = {
   participants: ConversationParticipant[];
   lastMessage: Message | null;
   unreadCount: number;
+  requestStatus: ConversationRequestStatus;
+  /** Set while the thread is a request: who sent it. Null once accepted. */
+  requestedBy: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -148,6 +157,8 @@ export type ConversationPage = {
   nextCursor: string | null;
   hasMore: boolean;
   totalUnread: number;
+  /** Incoming requests still waiting on this viewer, across every page. */
+  pendingRequestCount: number;
 };
 
 export type MessagePage = {
@@ -255,6 +266,18 @@ export type FollowCounts = {
 
 export type FollowStatus = {
   isFollowing: boolean;
+  /** A request of the viewer's is pending; the follow has not happened yet. */
+  isRequested: boolean;
+  /** The other person already follows the viewer. */
+  followedBy: boolean;
+};
+
+/** One row of the batch follow lookup that labels the message picker. */
+export type FollowRelation = {
+  userId: string;
+  isFollowing: boolean;
+  followsViewer: boolean;
+  isRequested: boolean;
 };
 
 export type LikePostResponse = {

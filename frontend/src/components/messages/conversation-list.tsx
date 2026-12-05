@@ -6,7 +6,7 @@ import { MailOpen, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { relativeTime } from "@/lib/format";
 import { conversationDisplay, conversationPreview, otherParticipant } from "@/lib/chat";
-import { useConversations } from "@/lib/hooks/use-chat";
+import { useConversations, useMessageRequests } from "@/lib/hooks/use-chat";
 import { usePresence } from "@/lib/hooks/use-presence";
 import { useSession } from "@/lib/providers/session-provider";
 import { Avatar } from "@/components/ui/avatar";
@@ -29,7 +29,16 @@ export function ConversationList({
   className?: string;
 }) {
   const { user } = useSession();
-  const { items, totalUnread, isLoading, error, refetch } = useConversations();
+  const inbox = useConversations();
+  const requests = useMessageRequests();
+  const [tab, setTab] = React.useState<"all" | "requests">("all");
+
+  const view = tab === "all" ? inbox : requests;
+  const { items, isLoading, error, refetch } = view;
+  const { totalUnread } = inbox;
+  // Both listings carry the same server-side count; the inbox query is always
+  // mounted, so the badge stays accurate even while the requests tab is closed.
+  const pendingRequests = inbox.pendingRequestCount;
 
   const presenceIds = React.useMemo(
     () =>
@@ -51,6 +60,49 @@ export function ConversationList({
         </div>
         <NewMessageDialog />
       </header>
+
+      <div
+        role="tablist"
+        aria-label="Message folders"
+        className="flex shrink-0 gap-1 border-b border-line px-2 py-2"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "all"}
+          onClick={() => setTab("all")}
+          className={cn(
+            "h-8 rounded-full px-3 font-sans text-sm font-medium transition-colors",
+            "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+            tab === "all"
+              ? "bg-accent-soft text-accent"
+              : "text-secondary hover:bg-hover hover:text-primary",
+          )}
+        >
+          All
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "requests"}
+          onClick={() => setTab("requests")}
+          className={cn(
+            "flex h-8 items-center gap-1.5 rounded-full px-3 font-sans text-sm font-medium transition-colors",
+            "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+            tab === "requests"
+              ? "bg-accent-soft text-accent"
+              : "text-secondary hover:bg-hover hover:text-primary",
+          )}
+        >
+          Requests
+          {pendingRequests > 0 ? (
+            <span className="grid min-w-4 place-items-center rounded-full bg-accent-solid px-1 font-mono text-2xs font-semibold leading-4 text-on-accent">
+              {pendingRequests > 9 ? "9+" : pendingRequests}
+              <span className="sr-only"> pending</span>
+            </span>
+          ) : null}
+        </button>
+      </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {isLoading ? (
@@ -81,15 +133,24 @@ export function ConversationList({
               <MailOpen className="size-icon-md" aria-hidden="true" />
             </span>
             <h2 className="mt-3 font-sans text-lg font-semibold text-primary">
-              No messages yet
+              {tab === "requests" ? "No requests" : "No messages yet"}
             </h2>
             <p className="mt-1 text-sm leading-relaxed text-secondary">
-              Open someone&rsquo;s profile and press Message to start a direct
-              conversation.
+              {tab === "requests"
+                ? "Messages from people you do not follow land here for you to accept or reject."
+                : "Start a conversation with anyone you follow, or search for an account."}
             </p>
-            <Button asChild variant="secondary" size="sm" className="mt-4">
-              <Link href="/explore">Find people</Link>
-            </Button>
+            {tab === "requests" ? null : (
+              <div className="mt-4">
+                <NewMessageDialog
+                  trigger={
+                    <Button variant="secondary" size="sm">
+                      New message
+                    </Button>
+                  }
+                />
+              </div>
+            )}
           </div>
         ) : (
           <ul>

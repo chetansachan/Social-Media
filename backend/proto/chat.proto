@@ -17,12 +17,27 @@ service ChatService {
     rpc DeleteMessage(DeleteMessageRequest) returns (DeleteMessageResponse);
     rpc Heartbeat(HeartbeatRequest) returns (PresenceResponse);
     rpc GetPresence(GetPresenceRequest) returns (PresenceResponse);
+
+    // Message requests. A direct thread opened without either side following
+    // the other starts as REQUESTED: the recipient sees it in their request
+    // list and accepts or rejects it before the thread joins the inbox.
+    rpc AcceptMessageRequest(AcceptMessageRequestRequest) returns (AcceptMessageRequestResponse);
+    rpc RejectMessageRequest(RejectMessageRequestRequest) returns (RejectMessageRequestResponse);
 }
 
 enum ConversationType {
     CONVERSATION_TYPE_UNSPECIFIED = 0;
     CONVERSATION_TYPE_DIRECT = 1;
     CONVERSATION_TYPE_GROUP = 2;
+}
+
+enum ConversationRequestStatus {
+    CONVERSATION_REQUEST_STATUS_UNSPECIFIED = 0;
+    // A normal thread; both sides can write to it.
+    CONVERSATION_REQUEST_STATUS_ACCEPTED = 1;
+    // Opened by requested_by and waiting on the other participant. The sender
+    // may keep writing; the recipient cannot reply until they accept.
+    CONVERSATION_REQUEST_STATUS_REQUESTED = 2;
 }
 
 message Participant {
@@ -46,6 +61,9 @@ message Conversation {
     int32 unread_count = 7;
     string created_at = 8;
     string updated_at = 9;
+    ConversationRequestStatus request_status = 10;
+    // The participant who started the thread as a request; empty when accepted.
+    string requested_by = 11;
 }
 
 message Message {
@@ -63,6 +81,10 @@ message CreateConversationRequest {
     // one and reuse any existing thread between the same pair.
     repeated string participant_ids = 2;
     string title = 3;
+    // Open the direct thread as a message request instead of an accepted
+    // conversation. The gateway decides this from the recipient's privacy and
+    // the follow graph; the chat service only records it.
+    bool as_request = 4;
 }
 
 message GetConversationRequest {
@@ -81,6 +103,8 @@ message ListConversationsRequest {
     string cursor = 3;
     // Ids to drop, used by the gateway to hide blocked users' threads.
     repeated string exclude_user_ids = 4;
+    // Return incoming message requests instead of the normal inbox.
+    bool requests_only = 5;
 }
 
 message ListConversationsResponse {
@@ -88,6 +112,9 @@ message ListConversationsResponse {
     string next_cursor = 2;
     bool has_more = 3;
     int32 total_unread = 4;
+    // Incoming requests waiting on the viewer across every page, so the client
+    // can badge the Requests tab without a second query.
+    int32 pending_request_count = 5;
 }
 
 message SendMessageRequest {
@@ -155,4 +182,23 @@ message GetPresenceRequest {
 message PresenceResponse {
     // user_id to the unix timestamp of the last heartbeat. Absent ids are offline.
     map<string, int64> presence = 1;
+}
+
+message AcceptMessageRequestRequest {
+    string conversation_id = 1;
+    // Must be a recipient of the request, never its author.
+    string user_id = 2;
+}
+
+message AcceptMessageRequestResponse {
+    Conversation conversation = 1;
+}
+
+message RejectMessageRequestRequest {
+    string conversation_id = 1;
+    string user_id = 2;
+}
+
+message RejectMessageRequestResponse {
+    string message = 1;
 }

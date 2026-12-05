@@ -8,6 +8,8 @@ import type { Conversation, ConversationPage, Message, MessagePage } from "@/lib
 
 export const chatKeys = {
   conversations: ["chat", "conversations"] as const,
+  inbox: ["chat", "conversations", "inbox"] as const,
+  requests: ["chat", "conversations", "requests"] as const,
   messages: (id: string) => ["chat", "messages", id] as const,
 };
 
@@ -20,16 +22,20 @@ export const chatKeys = {
  */
 const INBOX_POLL_MS = 20_000;
 
-export function useConversations() {
+/**
+ * The inbox. `requestsOnly` switches to the threads strangers opened, which
+ * the recipient has to answer before they join the normal inbox.
+ */
+export function useConversations(requestsOnly = false) {
   const { status } = useSession();
 
   const query = useQuery({
-    queryKey: chatKeys.conversations,
+    queryKey: requestsOnly ? chatKeys.requests : chatKeys.inbox,
     enabled: status === "authenticated",
     queryFn: async ({ signal }) => {
       const data = await gql<{ myConversations: ConversationPage }>(
         operations.conversations,
-        { limit: 30 },
+        { limit: 30, requestsOnly: requestsOnly ? true : undefined },
         signal,
       );
       return data.myConversations;
@@ -46,12 +52,27 @@ export function useConversations() {
     ...query,
     items: query.data?.conversations ?? [],
     totalUnread: query.data?.totalUnread ?? 0,
+    pendingRequestCount: query.data?.pendingRequestCount ?? 0,
   };
 }
 
+/** Threads waiting on this viewer's answer. */
+export function useMessageRequests() {
+  return useConversations(true);
+}
+
+/**
+ * One thread for the header. A pending request lives in the requests list
+ * rather than the inbox, so both caches are searched.
+ */
 export function useConversation(id: string) {
-  const conversations = useConversations();
-  return conversations.items.find((item) => item.id === id) ?? null;
+  const inbox = useConversations();
+  const requests = useMessageRequests();
+  return (
+    inbox.items.find((item) => item.id === id) ??
+    requests.items.find((item) => item.id === id) ??
+    null
+  );
 }
 
 export function useMessages(conversationId: string) {
@@ -123,6 +144,61 @@ export function useSendMessage(conversationId: string) {
   });
 }
 
+/**
+ * Accept an incoming request, or delete it. Accepting is what turns the thread
+ * into a normal conversation both sides can write to.
+ */
+export function useRespondToMessageRequest() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      conversationId,
+      accept,
+    }: {
+      conversationId: string;
+      accept: boolean;
+    }) => {
+      if (accept) {
+        await gql<{ acceptMessageRequest: Conversation }>(
+          operations.acceptMessageRequest,
+          { conversationId },
+        );
+      } else {
+        await gql(operations.rejectMessageRequest, { conversationId });
+      }
+      return { conversationId, accept };
+    },
+    onSuccess: ({ conversationId, accept }) => {
+      // Flip the open thread in place so the banner and the locked composer
+      // clear immediately; the refetch below is what re-sorts both lists.
+      if (accept) {
+        queryClient.setQueriesData<ConversationPage>(
+          { queryKey: chatKeys.conversations },
+          (current) =>
+            current
+              ? {
+                  ...current,
+                  conversations: current.conversations.map((thread) =>
+                    thread.id === conversationId
+                      ? {
+                          ...thread,
+                          requestStatus: "ACCEPTED" as const,
+                          requestedBy: null,
+                        }
+                      : thread,
+                  ),
+                }
+              : current,
+        );
+      }
+      // Both lists: accepting empties one row from requests and fills one in
+      // the inbox, and the pending badge changes on either.
+      void queryClient.invalidateQueries({ queryKey: chatKeys.conversations });
+    },
+  });
+}
+
 /** Opens the existing direct thread with someone, or creates it. */
 export function useStartConversation() {
   const queryClient = useQueryClient();
@@ -164,7 +240,7 @@ export function useMarkConversationRead(conversationId: string) {
         // cache is stale -- which is how a thread whose last message was the
         // viewer's own ended up showing "5 unread".
         queryClient.setQueryData<ConversationPage>(
-          chatKeys.conversations,
+          chatKeys.inbox,
           (current) =>
             current
               ? {

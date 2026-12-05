@@ -13,7 +13,11 @@ import { useSearch } from "@/lib/hooks/use-search";
 import { notify } from "@/lib/toast";
 import { useTrendingTags } from "@/lib/hooks/use-trending";
 import { useSession } from "@/lib/providers/session-provider";
-import { useFollowStatus, useToggleFollow } from "@/lib/hooks/use-profile";
+import {
+  useFollowStatus,
+  useRequestFollow,
+  useToggleFollow,
+} from "@/lib/hooks/use-profile";
 import type { User } from "@/lib/types";
 
 type Mode = "posts" | "people";
@@ -287,6 +291,9 @@ function PersonRow({ person, isSelf }: { person: User; isSelf: boolean }) {
         targetId={person.id}
         isSelf={isSelf}
         isFollowing={isFollowing}
+        isRequested={followStatus.data?.isRequested ?? false}
+        followsViewer={followStatus.data?.followedBy ?? false}
+        isPrivate={!person.isPublic}
         name={person.name}
       />
     </div>
@@ -297,23 +304,52 @@ function FollowToggle({
   targetId,
   isSelf,
   isFollowing,
+  isRequested,
+  followsViewer,
+  isPrivate,
   name,
 }: {
   targetId: string;
   isSelf: boolean;
   isFollowing: boolean;
+  isRequested: boolean;
+  followsViewer: boolean;
+  isPrivate: boolean;
   name: string;
 }) {
   const follow = useToggleFollow(targetId);
+  const request = useRequestFollow(targetId);
   if (isSelf) {
     return <span className="text-xs text-tertiary">You</span>;
   }
+  // A private account with no follow in either direction has to approve first;
+  // once it follows back, the follow is immediate again.
+  const needsApproval = isPrivate && !isFollowing && !followsViewer;
+  const label = isFollowing
+    ? "Following"
+    : isRequested
+      ? "Requested"
+      : needsApproval
+        ? "Request"
+        : "Follow";
   return (
     <Button
-      variant={isFollowing ? "secondary" : "primary"}
+      variant={isFollowing || isRequested ? "secondary" : "primary"}
       size="sm"
-      loading={follow.isPending}
-      onClick={() =>
+      loading={needsApproval || isRequested ? request.isPending : follow.isPending}
+      onClick={() => {
+        if (needsApproval || isRequested) {
+          const next = !isRequested;
+          request.mutate(next, {
+            onSuccess: () =>
+              notify.success(
+                next ? `Request sent to ${name}` : `Request to ${name} withdrawn`,
+              ),
+            onError: (error) =>
+              notify.error("Could not update the request", error.message),
+          });
+          return;
+        }
         follow.mutate(!isFollowing, {
           onSuccess: () =>
             notify.success(
@@ -321,12 +357,12 @@ function FollowToggle({
             ),
           onError: (error) =>
             notify.error("Could not update follow", error.message),
-        })
-      }
-      aria-label={`${isFollowing ? "Unfollow" : "Follow"} ${name}`}
+        });
+      }}
+      aria-label={`${label} ${name}`}
       className="shrink-0"
     >
-      {isFollowing ? "Following" : "Follow"}
+      {label}
     </Button>
   );
 }
