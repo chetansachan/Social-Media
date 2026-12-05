@@ -130,6 +130,24 @@ const FOLLOWS = [
 ];
 
 async function gql(query, variables = {}, token) {
+  // The gateway rate-limits logins and registrations per IP. A remote seed
+  // trips that limit while signing in six accounts, so back off and retry
+  // instead of leaving the environment half-populated.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await gqlOnce(query, variables, token);
+    } catch (error) {
+      const message = String(error.message);
+      const throttled = /rate limit|too many requests/i.test(message);
+      if (!throttled || attempt >= 4) throw error;
+      const wait = 25000 * (attempt + 1);
+      console.log(`  … rate limited, retrying in ${Math.round(wait / 1000)}s`);
+      await sleep(wait);
+    }
+  }
+}
+
+async function gqlOnce(query, variables = {}, token) {
   const response = await fetch(GATEWAY, {
     method: "POST",
     headers: {

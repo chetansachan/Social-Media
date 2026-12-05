@@ -63,6 +63,9 @@ start_redis() {
 start_redis
 
 export JWT_SECRET="${JWT_SECRET:?JWT_SECRET is required}"
+# user-service signs with MYSECRETKEY while the gateway verifies JWT_SECRET
+# first. One source of truth keeps the pair from drifting apart.
+export MYSECRETKEY="${MYSECRETKEY:-${JWT_SECRET}}"
 export REDIS_ADDR="${REDIS_ADDR:-127.0.0.1:6379}"
 export REDIS_DB="${REDIS_DB:-0}"
 export ENV="${ENV:-production}"
