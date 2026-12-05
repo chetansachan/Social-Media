@@ -24,10 +24,10 @@ import (
 
 const (
 	// maxUploadBytes matches post-service's store budget.
-	maxUploadBytes = 10 << 20
+	maxUploadBytes = 25 << 20
 	// formOverhead leaves room for multipart boundaries and headers; the
 	// file itself is still limited to maxUploadBytes.
-	formOverhead = 512 << 10
+	formOverhead = 1 << 20
 )
 
 // Upload accepts one multipart file and answers in Cloudinary's shape

@@ -134,8 +134,8 @@ posts a file to the frontend's `/api/media` route, which forwards it to the
 gateway's `POST /media`; post-service keeps the bytes in `post_media` and the
 gateway serves them back at `/media/{id}`. That needs no third-party account
 and survives a redeploy, because a container's disk does not. Uploads are
-capped at 10 MB each, which is roughly a hundred before the free database's
-1 GB fills up.
+capped at 25 MB each, which is roughly forty before the free database's 1 GB
+fills up.
 ## 🛠️ Local Development & Running Services
 
 ### Prerequisites
