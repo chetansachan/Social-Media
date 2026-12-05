@@ -133,8 +133,11 @@ export const operations = {
     }
   `,
 
+  // A query, not a mutation: the gateway declares deletePost on type Query.
+  // Sending it as a mutation failed validation with "Cannot query field
+  // deletePost on type Mutation", so the delete action never reached the API.
   deletePost: /* GraphQL */ `
-    mutation DeletePost($id: ID!) {
+    query DeletePost($id: ID!) {
       deletePost(id: $id) {
         message
       }
