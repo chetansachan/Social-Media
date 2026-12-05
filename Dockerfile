@@ -22,7 +22,7 @@ RUN set -eux; \
     go build -trimpath -ldflags="-s -w" -o /out/api-gateway ./backend/api-gateway
 
 FROM alpine:3.21
-RUN apk add --no-cache bash postgresql-client ca-certificates tzdata
+RUN apk add --no-cache bash postgresql-client ca-certificates tzdata redis
 
 COPY --from=migrate/migrate:v4.18.1 /usr/local/bin/migrate /usr/local/bin/migrate
 COPY --from=build /out /app/bin

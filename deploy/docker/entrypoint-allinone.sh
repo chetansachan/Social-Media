@@ -40,6 +40,28 @@ provision socialflow_notifications notification-service || exit 1
 provision socialflow_moderation moderation-service || exit 1
 provision socialflow_chat chat-service || exit 1
 
+# Render's free tier has no managed Redis, so one runs beside the services.
+# Everything here is cache- and fan-out-shaped: losing it on restart costs a
+# warm path, not data, which is why persistence stays off.
+start_redis() {
+  if command -v redis-server >/dev/null 2>&1; then
+    echo "starting redis on 127.0.0.1:6379"
+    redis-server --bind 127.0.0.1 --port 6379 --save "" --appendonly no \
+      --maxmemory 64mb --maxmemory-policy allkeys-lru --daemonize no \
+      >/tmp/redis.log 2>&1 &
+    for i in $(seq 1 30); do
+      if redis-cli -h 127.0.0.1 -p 6379 ping >/dev/null 2>&1; then
+        echo "redis ready after ${i}s"
+        break
+      fi
+      sleep 1
+    done
+  else
+    echo "redis-server missing; services will start without a cache" >&2
+  fi
+}
+start_redis
+
 export JWT_SECRET="${JWT_SECRET:?JWT_SECRET is required}"
 export REDIS_ADDR="${REDIS_ADDR:-127.0.0.1:6379}"
 export REDIS_DB="${REDIS_DB:-0}"

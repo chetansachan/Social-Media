@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // The container image ships only the server bundle and its traced
+  // node_modules, which is what keeps the free 512 MB instance comfortable.
+  output: "standalone",
   poweredByHeader: false,
   experimental: {
     optimizePackageImports: ["lucide-react", "@tanstack/react-query", "gsap"],
