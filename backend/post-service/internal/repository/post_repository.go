@@ -75,10 +75,13 @@ func (r *postRepository) GetPostById(ctx context.Context, id uuid.UUID) (*models
 }
 
 func (r *postRepository) GetAllPost(ctx context.Context, authorId uuid.UUID) ([]models.Post, error) {
+	// Newest first: without an ORDER BY the planner returns rows in whatever
+	// order it likes, which put a fresh post at the bottom of a profile.
 	query := `
 		SELECT id, author_id, content, media_url, is_public, like_count, comment_count, created_at, updated_at, deleted_at
 		FROM posts
 		WHERE author_id = $1 AND deleted_at IS NULL 
+		ORDER BY created_at DESC
 	`
 	rows, err := r.reader.Query(ctx, query, authorId)
 	if err != nil {
@@ -324,6 +327,7 @@ func (r *postRepository) GetAllArchivedPost(ctx context.Context, authorId uuid.U
 		SELECT id, author_id, content, media_url, is_public, like_count, comment_count, created_at, updated_at, deleted_at
 		FROM posts
 		WHERE author_id = $1 AND deleted_at IS NOT NULL 
+		ORDER BY created_at DESC
 	`
 	rows, err := r.reader.Query(ctx, query, authorId)
 	if err != nil {

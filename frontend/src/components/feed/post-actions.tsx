@@ -55,14 +55,17 @@ export function PostActions({
       <div className="flex max-w-[var(--layout-actions)] items-center justify-between">
         <Link
           href={`/post/${postId}`}
-          aria-label={`Reply${replyCount ? `, ${replyCount} replies` : ""}`}
+          aria-label={`Reply, ${compactCount(replyCount)} replies`}
           className="group -ml-2 inline-flex items-center gap-1 rounded-full p-2 text-tertiary transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <span className="grid size-8 place-items-center rounded-full transition-colors group-hover:bg-accent-soft">
             <MessageCircle className="size-icon-sm" aria-hidden="true" />
           </span>
+          {/* The number is always rendered, zero included: a missing count read
+              as "this post has no thread" when it actually just meant "no reply
+              yet", so every card looked like it was missing the field. */}
           <span className="min-w-4 font-mono text-xs tabular-nums">
-            {replyCount ? compactCount(replyCount) : ""}
+            {compactCount(replyCount)}
           </span>
         </Link>
 

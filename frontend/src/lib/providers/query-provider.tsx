@@ -9,7 +9,12 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
       new QueryClient({
         defaultOptions: {
           queries: {
-            staleTime: 30_000,
+            // Nothing is cached as fresh: moving to another page mounts a
+            // query again, and a 30 second window meant a post liked on the
+            // feed was still missing from the Likes tab after navigating to it.
+            // Every mount refetches, so a route change always shows server
+            // state; the previous data stays on screen while it loads.
+            staleTime: 0,
             gcTime: 5 * 60_000,
             refetchOnWindowFocus: false,
             retry: (failureCount, error) => {

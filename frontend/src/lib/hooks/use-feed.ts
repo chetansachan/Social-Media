@@ -121,26 +121,27 @@ export function useLike() {
       const snapshot = queryClient.getQueryData<FeedData>(feedKey);
 
       // The profile page keeps its own lists — the author's posts and the
-      // viewer's likes — under `["profile", "posts", userId]`. Without this,
-      // unliking from the Likes tab reached the server and the row never moved.
+      // viewer's likes — under `["profile", "posts", userId]`.
+      //
+      // The row is updated in place and deliberately *not* dropped when it is
+      // unliked from the Likes tab: yanking a card out from under the pointer
+      // reads as a glitch. The list is stale from that moment on, so the next
+      // visit refetches it (see `staleTime: 0` in the query provider) and the
+      // post leaves the tab then, which is when the change is expected.
       const profileSnapshots = queryClient.getQueriesData<Post[]>({
         queryKey: PROFILE_POSTS_KEY,
       });
       for (const [key, value] of profileSnapshots) {
         if (!Array.isArray(value)) continue;
-        const isLikesTab = key[key.length - 1] === "liked";
-        const next = value
-          .map((item) =>
-            item.id === post.id
-              ? {
-                  ...item,
-                  hasLiked: liked,
-                  likeCount: Math.max(0, item.likeCount + (liked ? 1 : -1)),
-                }
-              : item,
-          )
-          // Unliking from the Likes tab means the post no longer belongs there.
-          .filter((item) => !(isLikesTab && !liked && item.id === post.id));
+        const next = value.map((item) =>
+          item.id === post.id
+            ? {
+                ...item,
+                hasLiked: liked,
+                likeCount: Math.max(0, item.likeCount + (liked ? 1 : -1)),
+              }
+            : item,
+        );
         queryClient.setQueryData(key, next);
       }
       const detailKey = ["post", post.id] as const;
