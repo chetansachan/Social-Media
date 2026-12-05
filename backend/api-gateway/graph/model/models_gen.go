@@ -96,15 +96,16 @@ type DeleteUserResponse struct {
 }
 
 type FeedPost struct {
-	ID        string `json:"id"`
-	AuthorID  string `json:"authorId"`
-	Content   string `json:"content"`
-	MediaURL  string `json:"mediaUrl"`
-	IsPublic  bool   `json:"isPublic"`
-	LikeCount int32  `json:"likeCount"`
-	HasLiked  bool   `json:"hasLiked"`
-	CreatedAt string `json:"createdAt"`
-	Author    *User  `json:"author"`
+	ID           string `json:"id"`
+	AuthorID     string `json:"authorId"`
+	Content      string `json:"content"`
+	MediaURL     string `json:"mediaUrl"`
+	IsPublic     bool   `json:"isPublic"`
+	LikeCount    int32  `json:"likeCount"`
+	CommentCount int32  `json:"commentCount"`
+	HasLiked     bool   `json:"hasLiked"`
+	CreatedAt    string `json:"createdAt"`
+	Author       *User  `json:"author"`
 }
 
 type FeedResponse struct {
@@ -242,16 +243,17 @@ type NotificationSettings struct {
 }
 
 type Post struct {
-	ID        string `json:"id"`
-	AuthorID  string `json:"authorId"`
-	Content   string `json:"content"`
-	MediaURL  string `json:"mediaUrl"`
-	IsPublic  bool   `json:"isPublic"`
-	LikeCount int32  `json:"likeCount"`
-	HasLiked  bool   `json:"hasLiked"`
-	CreatedAt string `json:"createdAt"`
-	UpdatedAt string `json:"updatedAt"`
-	Author    *User  `json:"author"`
+	ID           string `json:"id"`
+	AuthorID     string `json:"authorId"`
+	Content      string `json:"content"`
+	MediaURL     string `json:"mediaUrl"`
+	IsPublic     bool   `json:"isPublic"`
+	LikeCount    int32  `json:"likeCount"`
+	CommentCount int32  `json:"commentCount"`
+	HasLiked     bool   `json:"hasLiked"`
+	CreatedAt    string `json:"createdAt"`
+	UpdatedAt    string `json:"updatedAt"`
+	Author       *User  `json:"author"`
 }
 
 type Query struct {

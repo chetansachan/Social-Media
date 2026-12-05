@@ -48,7 +48,7 @@ func NewPostRepository(db *database.DB) PostRepository {
 
 func (r *postRepository) GetPostById(ctx context.Context, id uuid.UUID) (*models.Post, error) {
 	query := `
-		SELECT id, author_id, content, media_url, is_public, like_count, created_at, updated_at, deleted_at
+		SELECT id, author_id, content, media_url, is_public, like_count, comment_count, created_at, updated_at, deleted_at
 		FROM posts
 		WHERE id = $1 AND deleted_at IS NULL 
 	`
@@ -60,6 +60,7 @@ func (r *postRepository) GetPostById(ctx context.Context, id uuid.UUID) (*models
 		&Post.MediaURL,
 		&Post.IsPublic,
 		&Post.LikeCount,
+		&Post.CommentCount,
 		&Post.CreatedAt,
 		&Post.UpdatedAt,
 		&Post.DeletedAt,
@@ -75,7 +76,7 @@ func (r *postRepository) GetPostById(ctx context.Context, id uuid.UUID) (*models
 
 func (r *postRepository) GetAllPost(ctx context.Context, authorId uuid.UUID) ([]models.Post, error) {
 	query := `
-		SELECT id, author_id, content, media_url, is_public, like_count, created_at, updated_at, deleted_at
+		SELECT id, author_id, content, media_url, is_public, like_count, comment_count, created_at, updated_at, deleted_at
 		FROM posts
 		WHERE author_id = $1 AND deleted_at IS NULL 
 	`
@@ -99,6 +100,7 @@ func (r *postRepository) GetAllPost(ctx context.Context, authorId uuid.UUID) ([]
 			&p.MediaURL,
 			&p.IsPublic,
 			&p.LikeCount,
+			&p.CommentCount,
 			&p.CreatedAt,
 			&p.UpdatedAt,
 			&p.DeletedAt,
@@ -126,7 +128,7 @@ func (r *postRepository) CreatePost(ctx context.Context, input *models.CreatePos
 	query := `
 		INSERT INTO posts(author_id, content, media_url, is_public, hashtags)
 		VALUES ($1, $2, $3, $4, $5)
-		RETURNING id, author_id, content, media_url, is_public, like_count, created_at, updated_at, deleted_at
+		RETURNING id, author_id, content, media_url, is_public, like_count, comment_count, created_at, updated_at, deleted_at
 	`
 
 	post := &models.Post{}
@@ -143,6 +145,7 @@ func (r *postRepository) CreatePost(ctx context.Context, input *models.CreatePos
 		&post.MediaURL,
 		&post.IsPublic,
 		&post.LikeCount,
+		&post.CommentCount,
 		&post.CreatedAt,
 		&post.UpdatedAt,
 		&post.DeletedAt,
@@ -188,7 +191,7 @@ func (r *postRepository) UpdatePost(ctx context.Context, input *models.UpdatePos
 		UPDATE posts
 		SET content = $1, is_public = $2, hashtags = $3, updated_at = CURRENT_TIMESTAMP
 		WHERE id = $4 AND author_id = $5
-		RETURNING id, author_id, content, media_url, is_public, like_count, created_at, updated_at, deleted_at
+		RETURNING id, author_id, content, media_url, is_public, like_count, comment_count, created_at, updated_at, deleted_at
 	`
 
 	post := &models.Post{}
@@ -205,6 +208,7 @@ func (r *postRepository) UpdatePost(ctx context.Context, input *models.UpdatePos
 		&post.MediaURL,
 		&post.IsPublic,
 		&post.LikeCount,
+		&post.CommentCount,
 		&post.CreatedAt,
 		&post.UpdatedAt,
 		&post.DeletedAt,
@@ -289,7 +293,7 @@ func (r *postRepository) MovePostToArchive(ctx context.Context, postId uuid.UUID
 
 func (r *postRepository) GetArchivedPostById(ctx context.Context, id uuid.UUID) (*models.Post, error) {
 	query := `
-		SELECT id, author_id, content, media_url, is_public, like_count, created_at, updated_at, deleted_at
+		SELECT id, author_id, content, media_url, is_public, like_count, comment_count, created_at, updated_at, deleted_at
 		FROM posts
 		WHERE id = $1 AND deleted_at IS NOT NULL 
 	`
@@ -301,6 +305,7 @@ func (r *postRepository) GetArchivedPostById(ctx context.Context, id uuid.UUID) 
 		&Post.MediaURL,
 		&Post.IsPublic,
 		&Post.LikeCount,
+		&Post.CommentCount,
 		&Post.CreatedAt,
 		&Post.UpdatedAt,
 		&Post.DeletedAt,
@@ -316,7 +321,7 @@ func (r *postRepository) GetArchivedPostById(ctx context.Context, id uuid.UUID) 
 
 func (r *postRepository) GetAllArchivedPost(ctx context.Context, authorId uuid.UUID) ([]models.Post, error) {
 	query := `
-		SELECT id, author_id, content, media_url, is_public, like_count, created_at, updated_at, deleted_at
+		SELECT id, author_id, content, media_url, is_public, like_count, comment_count, created_at, updated_at, deleted_at
 		FROM posts
 		WHERE author_id = $1 AND deleted_at IS NOT NULL 
 	`
@@ -340,6 +345,7 @@ func (r *postRepository) GetAllArchivedPost(ctx context.Context, authorId uuid.U
 			&p.MediaURL,
 			&p.IsPublic,
 			&p.LikeCount,
+			&p.CommentCount,
 			&p.CreatedAt,
 			&p.UpdatedAt,
 			&p.DeletedAt,
@@ -471,7 +477,7 @@ func (r *postRepository) GetAllPostLikers(ctx context.Context, postId uuid.UUID)
 
 func (r *postRepository) GetAllLikedPosts(ctx context.Context, userId uuid.UUID) ([]models.Post, error) {
 	query := `
-		SELECT p.id, p.author_id, p.content, p.media_url, p.is_public, p.like_count, p.created_at, p.updated_at, p.deleted_at
+		SELECT p.id, p.author_id, p.content, p.media_url, p.is_public, p.like_count, p.comment_count, p.created_at, p.updated_at, p.deleted_at
 		FROM posts p
 		JOIN post_likes pl ON p.id = pl.post_id
 		WHERE pl.user_id = $1 AND pl.is_liked = TRUE AND p.deleted_at IS NULL
@@ -494,6 +500,7 @@ func (r *postRepository) GetAllLikedPosts(ctx context.Context, userId uuid.UUID)
 			&p.MediaURL,
 			&p.IsPublic,
 			&p.LikeCount,
+			&p.CommentCount,
 			&p.CreatedAt,
 			&p.UpdatedAt,
 			&p.DeletedAt,
@@ -557,7 +564,7 @@ func (r *postRepository) SearchPosts(ctx context.Context, query string, hashtags
 			SELECT websearch_to_tsquery('english', $1) AS tsq
 		)
 		SELECT p.id, p.author_id, p.content, p.media_url, p.is_public,
-		       p.like_count, p.created_at, p.updated_at, p.deleted_at
+		       p.like_count, p.comment_count, p.created_at, p.updated_at, p.deleted_at
 		FROM posts p, search
 		WHERE p.deleted_at IS NULL
 		  AND p.is_public = TRUE
@@ -590,6 +597,7 @@ func (r *postRepository) SearchPosts(ctx context.Context, query string, hashtags
 			&post.MediaURL,
 			&post.IsPublic,
 			&post.LikeCount,
+			&post.CommentCount,
 			&post.CreatedAt,
 			&post.UpdatedAt,
 			&post.DeletedAt,

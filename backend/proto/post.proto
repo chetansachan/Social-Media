@@ -18,6 +18,8 @@ service PostService{
     rpc GetAllLikedPosts(GetAllLikedPostsRequest) returns (GetAllLikedPostsResponse);
     rpc GetLikeStates(GetLikeStatesRequest) returns (GetLikeStatesResponse);
     rpc GetUploadSignature(GetUploadSignatureRequest) returns (GetUploadSignatureResponse);
+    rpc StoreMedia(StoreMediaRequest) returns (StoreMediaResponse);
+    rpc ReadMedia(ReadMediaRequest) returns (ReadMediaResponse);
     rpc SearchPosts(SearchPostsRequest) returns (SearchPostsResponse);
 }
 
@@ -30,6 +32,7 @@ message Post {
     int32 like_count = 6;
     string created_at = 7;
     string updated_at = 8;
+    int32 comment_count = 9;
 }
 
 message PostByIdRequest {
@@ -154,6 +157,29 @@ message GetUploadSignatureResponse {
     string public_id = 6;
     string upload_url = 7;
     int64 expires_at = 8;
+}
+
+// Media storage for the hosted deployment. There is no object store there, so
+// the bytes live in Postgres and the gateway serves them back at /media/{id}.
+message StoreMediaRequest {
+    bytes data = 1;
+    string content_type = 2;
+    string file_name = 3;
+}
+
+message StoreMediaResponse {
+    string id = 1;
+    string content_type = 2;
+    int64 size = 3;
+}
+
+message ReadMediaRequest {
+    string id = 1;
+}
+
+message ReadMediaResponse {
+    string content_type = 1;
+    bytes data = 2;
 }
 
 message SearchPostsRequest {

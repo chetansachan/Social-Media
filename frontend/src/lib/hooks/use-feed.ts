@@ -9,7 +9,13 @@ import {
 } from "@tanstack/react-query";
 import { gql, isOffline, operations } from "@/lib/graphql/client";
 import { useSession } from "@/lib/providers/session-provider";
-import { ApiError, type FeedPage, type FeedPost, type LikePostResponse } from "@/lib/types";
+import {
+  ApiError,
+  type FeedPage,
+  type FeedPost,
+  type LikePostResponse,
+  type Post,
+} from "@/lib/types";
 
 export type FeedData = InfiniteData<FeedPage, string | null>;
 
@@ -22,6 +28,12 @@ export type FeedData = InfiniteData<FeedPage, string | null>;
  * old For you / Following pair was inventing a distinction the API cannot make.
  */
 export const feedKey = ["feed"] as const;
+
+/**
+ * Prefix of both profile lists: the author's posts and the viewer's likes.
+ * They share `["profile", "posts", userId]`, and the likes list adds `"liked"`.
+ */
+const PROFILE_POSTS_KEY = ["profile", "posts"] as const;
 
 type DemoPage = FeedPage & { __demo?: true };
 
@@ -105,7 +117,32 @@ export function useLike() {
 
     onMutate: async ({ post, liked }) => {
       await queryClient.cancelQueries({ queryKey: feedKey });
+      await queryClient.cancelQueries({ queryKey: PROFILE_POSTS_KEY });
       const snapshot = queryClient.getQueryData<FeedData>(feedKey);
+
+      // The profile page keeps its own lists — the author's posts and the
+      // viewer's likes — under `["profile", "posts", userId]`. Without this,
+      // unliking from the Likes tab reached the server and the row never moved.
+      const profileSnapshots = queryClient.getQueriesData<Post[]>({
+        queryKey: PROFILE_POSTS_KEY,
+      });
+      for (const [key, value] of profileSnapshots) {
+        if (!Array.isArray(value)) continue;
+        const isLikesTab = key[key.length - 1] === "liked";
+        const next = value
+          .map((item) =>
+            item.id === post.id
+              ? {
+                  ...item,
+                  hasLiked: liked,
+                  likeCount: Math.max(0, item.likeCount + (liked ? 1 : -1)),
+                }
+              : item,
+          )
+          // Unliking from the Likes tab means the post no longer belongs there.
+          .filter((item) => !(isLikesTab && !liked && item.id === post.id));
+        queryClient.setQueryData(key, next);
+      }
       const detailKey = ["post", post.id] as const;
       const detailSnapshot = queryClient.getQueryData<{
         hasLiked: boolean;
@@ -143,7 +180,7 @@ export function useLike() {
           : current,
       );
 
-      return { snapshot, detailKey, detailSnapshot };
+      return { snapshot, detailKey, detailSnapshot, profileSnapshots };
     },
 
     onError: (_error, _variables, context) => {
@@ -152,6 +189,9 @@ export function useLike() {
       }
       if (context?.detailSnapshot) {
         queryClient.setQueryData(context.detailKey, context.detailSnapshot);
+      }
+      for (const [key, value] of context?.profileSnapshots ?? []) {
+        queryClient.setQueryData(key, value);
       }
     },
   });

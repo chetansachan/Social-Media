@@ -6,16 +6,15 @@
    the URL and a post holds one item. This file owns both halves: inferring a
    kind for rendering, and turning a picked file into a stored URL.
 
-   Uploads go straight to Cloudinary. post-service hands out a signature for
-   `folder`, `public_id` and `timestamp` only, and the API secret stays
-   server-side; the browser posts the file itself to `uploadUrl` and gets a
-   secure URL back, which is small enough for the `media_url VARCHAR(500)` column.
+   Uploads go through this app's `/api/media`, which forwards the file to the
+   gateway; post-service keeps the bytes in Postgres and the gateway serves
+   them at `/media/{id}`. The URL a post stores is short (it has to fit
+   `media_url VARCHAR(500)`) and survives a redeploy. The seeded demo posts
+   still point at Cloudinary, which is why the URL helpers below also read its
+   transformation paths.
    ========================================================================== */
 
-import type { MediaKind, UploadSignature } from "./types";
-
-/** Cloudinary signs these three, and nothing else may be added to the request. */
-const SIGNED_PARAMS = ["folder", "public_id", "timestamp"] as const;
+import type { MediaKind } from "./types";
 
 /** Extensions Cloudinary and browsers both treat as video. */
 const VIDEO_EXTENSIONS = [
@@ -123,7 +122,8 @@ export function resourceTypeFor(kind: MediaKind): "image" | "video" {
 export const MEDIA_LIMITS = {
   /** A GIF is a video in disguise: the same budget, different renderer. */
   imageBytes: 10 * 1024 * 1024,
-  videoBytes: 64 * 1024 * 1024,
+  /** Videos have the same ceiling: the bytes are stored in Postgres. */
+  videoBytes: 10 * 1024 * 1024,
 } as const;
 
 /**
@@ -152,61 +152,37 @@ export function mediaLimitError(file: File, kind: MediaKind): string | null {
 }
 
 /**
- * Posts a file directly to Cloudinary and returns its secure URL.
+ * Uploads one file and returns the URL a post stores as its `mediaUrl`.
  *
- * The request carries exactly the three signed parameters, plus `api_key`,
- * `signature` and the file. Cloudinary excludes `api_key`, `resource_type` and
- * the file from signature checking, so adding a fourth parameter — a width, an
- * eager transformation — would invalidate it and 400.
+ * The browser posts to this app's own `/api/media`, which forwards the file to
+ * the gateway. The backend answers in Cloudinary's shape (`secure_url`), so
+ * nothing downstream of this function knows where the bytes actually live:
+ * post-service keeps them in Postgres and the gateway serves them at
+ * `/media/{id}`. That is what makes an upload survive a redeploy, which a
+ * container's disk would not.
+ *
+ * The gateway caps an upload at 10 MB and explains itself in `message` when it
+ * refuses one, so the reason is surfaced instead of a bare status code.
  */
-export async function uploadToCloudinary(
-  file: File,
-  kind: MediaKind,
-  signature: UploadSignature,
-): Promise<string> {
+export async function uploadMedia(file: File): Promise<string> {
   const form = new FormData();
-  form.append("file", file);
-  form.append("folder", signature.folder);
-  form.append("public_id", signature.publicId);
-  form.append("timestamp", signature.timestamp);
-  form.append("api_key", signature.apiKey);
-  form.append("signature", signature.signature);
+  form.append("file", file, file.name || "upload");
 
-  const response = await fetch(signature.uploadUrl, {
-    method: "POST",
-    body: form,
-  });
-
-  if (!response.ok) {
-    // Cloudinary reports its own reason; surface it rather than a generic
-    // "upload failed", because the common cause is an expired signature.
-    const detail = await response.text().catch(() => "");
-    const reason = detail ? ` ${detail.slice(0, 180)}` : "";
-    throw new Error(`Cloudinary rejected the upload (${response.status}).${reason}`);
+  let response: Response;
+  try {
+    response = await fetch("/api/media", { method: "POST", body: form });
+  } catch {
+    throw new Error("The upload did not reach the server. Check your connection.");
   }
 
   const body = (await response.json().catch(() => null)) as {
     secure_url?: string;
-    url?: string;
+    message?: string;
   } | null;
 
-  const url = body?.secure_url || body?.url;
-  if (!url) throw new Error("Cloudinary returned no URL for the upload.");
-  return url;
-}
+  if (!response.ok || !body?.secure_url) {
+    throw new Error(body?.message ?? `Upload failed (${response.status}).`);
+  }
 
-/**
- * Reads a signature's age from its own `expiresAt`, so an expired one can be
- * refetched instead of failing on Cloudinary's side.
- *
- * `expiresAt` is an ISO string; a signature past it has already 400'd.
- */
-export function isSignatureExpired(signature: UploadSignature): boolean {
-  const expiry = Date.parse(signature.expiresAt);
-  if (Number.isNaN(expiry)) return false;
-  // Ten seconds of slack: a signature about to expire mid-upload is as good as
-  // expired, because Cloudinary checks at completion time.
-  return Date.now() >= expiry - 10_000;
+  return body.secure_url;
 }
-
-export { SIGNED_PARAMS };

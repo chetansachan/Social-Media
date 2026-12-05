@@ -28,6 +28,7 @@ const POST_FIELDS = /* GraphQL */ `
   mediaUrl
   isPublic
   likeCount
+  commentCount
   hasLiked
   createdAt
   updatedAt
@@ -43,6 +44,7 @@ const FEED_POST_FIELDS = /* GraphQL */ `
   mediaUrl
   isPublic
   likeCount
+  commentCount
   hasLiked
   createdAt
   author {

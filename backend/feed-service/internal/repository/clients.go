@@ -269,7 +269,8 @@ func toFeedPost(post *postpb.Post) *models.FeedPost {
 		Content:   post.GetContent(),
 		MediaURL:  post.GetMediaUrl(),
 		IsPublic:  post.GetIsPublic(),
-		LikeCount: post.GetLikeCount(),
+		LikeCount:    post.GetLikeCount(),
+		CommentCount: post.GetCommentCount(),
 		CreatedAt: createdAt,
 		UpdatedAt: updatedAt,
 	}

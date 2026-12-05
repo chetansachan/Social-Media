@@ -17,6 +17,7 @@ type Post {
     mediaUrl: String!
     isPublic: Boolean!
     likeCount: Int!
+    commentCount: Int!
     hasLiked: Boolean!
     createdAt: String!
     updatedAt: String!
@@ -30,6 +31,7 @@ type FeedPost {
     mediaUrl: String!
     isPublic: Boolean!
     likeCount: Int!
+    commentCount: Int!
     hasLiked: Boolean!
     createdAt: String!
     author: User!

@@ -55,9 +55,10 @@ func toModelPost(post *socialflowpb.Post) *model.Post {
 		Content:   post.GetContent(),
 		MediaURL:  post.GetMediaUrl(),
 		IsPublic:  post.GetIsPublic(),
-		LikeCount: post.GetLikeCount(),
-		CreatedAt: post.GetCreatedAt(),
-		UpdatedAt: post.GetUpdatedAt(),
+		LikeCount:    post.GetLikeCount(),
+		CommentCount: post.GetCommentCount(),
+		CreatedAt:    post.GetCreatedAt(),
+		UpdatedAt:    post.GetUpdatedAt(),
 	}
 }
 
@@ -99,8 +100,9 @@ func toModelFeedPost(post *socialflowpb.FeedPost) *model.FeedPost {
 		Content:   post.GetContent(),
 		MediaURL:  post.GetMediaUrl(),
 		IsPublic:  post.GetIsPublic(),
-		LikeCount: post.GetLikeCount(),
-		CreatedAt: post.GetCreatedAt(),
+		LikeCount:    post.GetLikeCount(),
+		CommentCount: post.GetCommentCount(),
+		CreatedAt:    post.GetCreatedAt(),
 	}
 }
 

@@ -111,15 +111,16 @@ type ComplexityRoot struct {
 	}
 
 	FeedPost struct {
-		Author    func(childComplexity int) int
-		AuthorID  func(childComplexity int) int
-		Content   func(childComplexity int) int
-		CreatedAt func(childComplexity int) int
-		HasLiked  func(childComplexity int) int
-		ID        func(childComplexity int) int
-		IsPublic  func(childComplexity int) int
-		LikeCount func(childComplexity int) int
-		MediaURL  func(childComplexity int) int
+		Author       func(childComplexity int) int
+		AuthorID     func(childComplexity int) int
+		CommentCount func(childComplexity int) int
+		Content      func(childComplexity int) int
+		CreatedAt    func(childComplexity int) int
+		HasLiked     func(childComplexity int) int
+		ID           func(childComplexity int) int
+		IsPublic     func(childComplexity int) int
+		LikeCount    func(childComplexity int) int
+		MediaURL     func(childComplexity int) int
 	}
 
 	FeedResponse struct {
@@ -269,16 +270,17 @@ type ComplexityRoot struct {
 	}
 
 	Post struct {
-		Author    func(childComplexity int) int
-		AuthorID  func(childComplexity int) int
-		Content   func(childComplexity int) int
-		CreatedAt func(childComplexity int) int
-		HasLiked  func(childComplexity int) int
-		ID        func(childComplexity int) int
-		IsPublic  func(childComplexity int) int
-		LikeCount func(childComplexity int) int
-		MediaURL  func(childComplexity int) int
-		UpdatedAt func(childComplexity int) int
+		Author       func(childComplexity int) int
+		AuthorID     func(childComplexity int) int
+		CommentCount func(childComplexity int) int
+		Content      func(childComplexity int) int
+		CreatedAt    func(childComplexity int) int
+		HasLiked     func(childComplexity int) int
+		ID           func(childComplexity int) int
+		IsPublic     func(childComplexity int) int
+		LikeCount    func(childComplexity int) int
+		MediaURL     func(childComplexity int) int
+		UpdatedAt    func(childComplexity int) int
 	}
 
 	Query struct {
@@ -761,6 +763,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.FeedPost.AuthorID(childComplexity), true
+	case "FeedPost.commentCount":
+		if e.ComplexityRoot.FeedPost.CommentCount == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FeedPost.CommentCount(childComplexity), true
 	case "FeedPost.content":
 		if e.ComplexityRoot.FeedPost.Content == nil {
 			break
@@ -1548,6 +1556,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Post.AuthorID(childComplexity), true
+	case "Post.commentCount":
+		if e.ComplexityRoot.Post.CommentCount == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Post.CommentCount(childComplexity), true
 	case "Post.content":
 		if e.ComplexityRoot.Post.Content == nil {
 			break
@@ -2470,6 +2484,8 @@ func (ec *executionContext) childFields_FeedPost(ctx context.Context, field grap
 		return ec.fieldContext_FeedPost_isPublic(ctx, field)
 	case "likeCount":
 		return ec.fieldContext_FeedPost_likeCount(ctx, field)
+	case "commentCount":
+		return ec.fieldContext_FeedPost_commentCount(ctx, field)
 	case "hasLiked":
 		return ec.fieldContext_FeedPost_hasLiked(ctx, field)
 	case "createdAt":
@@ -2718,6 +2734,8 @@ func (ec *executionContext) childFields_Post(ctx context.Context, field graphql.
 		return ec.fieldContext_Post_isPublic(ctx, field)
 	case "likeCount":
 		return ec.fieldContext_Post_likeCount(ctx, field)
+	case "commentCount":
+		return ec.fieldContext_Post_commentCount(ctx, field)
 	case "hasLiked":
 		return ec.fieldContext_Post_hasLiked(ctx, field)
 	case "createdAt":
@@ -5165,6 +5183,29 @@ func (ec *executionContext) _FeedPost_likeCount(ctx context.Context, field graph
 	)
 }
 func (ec *executionContext) fieldContext_FeedPost_likeCount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("FeedPost", field, false, false, errors.New("field of type Int does not have child fields"))
+}
+
+func (ec *executionContext) _FeedPost_commentCount(ctx context.Context, field graphql.CollectedField, obj *model.FeedPost) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FeedPost_commentCount(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.CommentCount, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int32) graphql.Marshaler {
+			return ec.marshalNInt2int32(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FeedPost_commentCount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("FeedPost", field, false, false, errors.New("field of type Int does not have child fields"))
 }
 
@@ -8597,6 +8638,29 @@ func (ec *executionContext) _Post_likeCount(ctx context.Context, field graphql.C
 	)
 }
 func (ec *executionContext) fieldContext_Post_likeCount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Post", field, false, false, errors.New("field of type Int does not have child fields"))
+}
+
+func (ec *executionContext) _Post_commentCount(ctx context.Context, field graphql.CollectedField, obj *model.Post) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Post_commentCount(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.CommentCount, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int32) graphql.Marshaler {
+			return ec.marshalNInt2int32(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Post_commentCount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("Post", field, false, false, errors.New("field of type Int does not have child fields"))
 }
 
@@ -13892,6 +13956,11 @@ func (ec *executionContext) _FeedPost(ctx context.Context, sel ast.SelectionSet,
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
 			}
+		case "commentCount":
+			out.Values[i] = ec._FeedPost_commentCount(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
 		case "hasLiked":
 			field := field
 
@@ -15139,6 +15208,11 @@ func (ec *executionContext) _Post(ctx context.Context, sel ast.SelectionSet, obj
 			}
 		case "likeCount":
 			out.Values[i] = ec._Post_likeCount(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "commentCount":
+			out.Values[i] = ec._Post_commentCount(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
 			}

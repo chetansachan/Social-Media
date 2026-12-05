@@ -2,7 +2,7 @@
 // versions:
 // - protoc-gen-go-grpc v1.6.2
 // - protoc             v7.36.0
-// source: proto/feed.proto
+// source: feed.proto
 
 package proto
 
@@ -155,5 +155,5 @@ var FeedService_ServiceDesc = grpc.ServiceDesc{
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "proto/feed.proto",
+	Metadata: "feed.proto",
 }

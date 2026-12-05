@@ -119,7 +119,7 @@ func run() error {
 		postOptions = append(postOptions, services.WithPostCache(cache.NewRedisPostCache(redisClient), cfg.PostCacheTTL))
 	}
 	postService := services.NewPostService(postRepo, postOptions...)
-	postHandler := handler.NewPostHandler(postService)
+	postHandler := handler.NewPostHandler(postService).WithMediaStore(repository.NewMediaStore(dbPool))
 
 	commentService := services.NewCommentService(repository.NewCommentRepository(dbPool))
 	commentHandler := handler.NewCommentHandler(commentService)
@@ -155,6 +155,10 @@ func run() error {
 	// -------------------------------------------------------------------------
 	grpcServer := grpc.NewServer(
 		grpc.StatsHandler(otelgrpc.NewServerHandler()),
+		// Media uploads travel as one message, so the 4 MB default would
+		// reject any photo a phone camera produces.
+		grpc.MaxRecvMsgSize(16<<20),
+		grpc.MaxSendMsgSize(16<<20),
 		grpc.ChainUnaryInterceptor(metrics.UnaryServerInterceptor()),
 		grpc.ChainStreamInterceptor(metrics.StreamServerInterceptor()),
 	)

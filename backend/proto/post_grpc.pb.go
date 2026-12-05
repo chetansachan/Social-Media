@@ -32,6 +32,8 @@ const (
 	PostService_GetAllLikedPosts_FullMethodName    = "/post.PostService/GetAllLikedPosts"
 	PostService_GetLikeStates_FullMethodName       = "/post.PostService/GetLikeStates"
 	PostService_GetUploadSignature_FullMethodName  = "/post.PostService/GetUploadSignature"
+	PostService_StoreMedia_FullMethodName          = "/post.PostService/StoreMedia"
+	PostService_ReadMedia_FullMethodName           = "/post.PostService/ReadMedia"
 	PostService_SearchPosts_FullMethodName         = "/post.PostService/SearchPosts"
 )
 
@@ -52,6 +54,8 @@ type PostServiceClient interface {
 	GetAllLikedPosts(ctx context.Context, in *GetAllLikedPostsRequest, opts ...grpc.CallOption) (*GetAllLikedPostsResponse, error)
 	GetLikeStates(ctx context.Context, in *GetLikeStatesRequest, opts ...grpc.CallOption) (*GetLikeStatesResponse, error)
 	GetUploadSignature(ctx context.Context, in *GetUploadSignatureRequest, opts ...grpc.CallOption) (*GetUploadSignatureResponse, error)
+	StoreMedia(ctx context.Context, in *StoreMediaRequest, opts ...grpc.CallOption) (*StoreMediaResponse, error)
+	ReadMedia(ctx context.Context, in *ReadMediaRequest, opts ...grpc.CallOption) (*ReadMediaResponse, error)
 	SearchPosts(ctx context.Context, in *SearchPostsRequest, opts ...grpc.CallOption) (*SearchPostsResponse, error)
 }
 
@@ -193,6 +197,26 @@ func (c *postServiceClient) GetUploadSignature(ctx context.Context, in *GetUploa
 	return out, nil
 }
 
+func (c *postServiceClient) StoreMedia(ctx context.Context, in *StoreMediaRequest, opts ...grpc.CallOption) (*StoreMediaResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(StoreMediaResponse)
+	err := c.cc.Invoke(ctx, PostService_StoreMedia_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *postServiceClient) ReadMedia(ctx context.Context, in *ReadMediaRequest, opts ...grpc.CallOption) (*ReadMediaResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReadMediaResponse)
+	err := c.cc.Invoke(ctx, PostService_ReadMedia_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *postServiceClient) SearchPosts(ctx context.Context, in *SearchPostsRequest, opts ...grpc.CallOption) (*SearchPostsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SearchPostsResponse)
@@ -220,6 +244,8 @@ type PostServiceServer interface {
 	GetAllLikedPosts(context.Context, *GetAllLikedPostsRequest) (*GetAllLikedPostsResponse, error)
 	GetLikeStates(context.Context, *GetLikeStatesRequest) (*GetLikeStatesResponse, error)
 	GetUploadSignature(context.Context, *GetUploadSignatureRequest) (*GetUploadSignatureResponse, error)
+	StoreMedia(context.Context, *StoreMediaRequest) (*StoreMediaResponse, error)
+	ReadMedia(context.Context, *ReadMediaRequest) (*ReadMediaResponse, error)
 	SearchPosts(context.Context, *SearchPostsRequest) (*SearchPostsResponse, error)
 	mustEmbedUnimplementedPostServiceServer()
 }
@@ -269,6 +295,12 @@ func (UnimplementedPostServiceServer) GetLikeStates(context.Context, *GetLikeSta
 }
 func (UnimplementedPostServiceServer) GetUploadSignature(context.Context, *GetUploadSignatureRequest) (*GetUploadSignatureResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetUploadSignature not implemented")
+}
+func (UnimplementedPostServiceServer) StoreMedia(context.Context, *StoreMediaRequest) (*StoreMediaResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method StoreMedia not implemented")
+}
+func (UnimplementedPostServiceServer) ReadMedia(context.Context, *ReadMediaRequest) (*ReadMediaResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReadMedia not implemented")
 }
 func (UnimplementedPostServiceServer) SearchPosts(context.Context, *SearchPostsRequest) (*SearchPostsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SearchPosts not implemented")
@@ -528,6 +560,42 @@ func _PostService_GetUploadSignature_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _PostService_StoreMedia_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StoreMediaRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PostServiceServer).StoreMedia(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PostService_StoreMedia_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PostServiceServer).StoreMedia(ctx, req.(*StoreMediaRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PostService_ReadMedia_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReadMediaRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PostServiceServer).ReadMedia(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PostService_ReadMedia_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PostServiceServer).ReadMedia(ctx, req.(*ReadMediaRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _PostService_SearchPosts_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SearchPostsRequest)
 	if err := dec(in); err != nil {
@@ -604,6 +672,14 @@ var PostService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetUploadSignature",
 			Handler:    _PostService_GetUploadSignature_Handler,
+		},
+		{
+			MethodName: "StoreMedia",
+			Handler:    _PostService_StoreMedia_Handler,
+		},
+		{
+			MethodName: "ReadMedia",
+			Handler:    _PostService_ReadMedia_Handler,
 		},
 		{
 			MethodName: "SearchPosts",

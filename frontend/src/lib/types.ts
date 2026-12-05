@@ -24,6 +24,7 @@ export type Post = {
   mediaUrl: string;
   isPublic: boolean;
   likeCount: number;
+  commentCount: number;
   hasLiked: boolean;
   createdAt: string;
   updatedAt: string;
@@ -38,6 +39,7 @@ export type FeedPost = {
   mediaUrl: string;
   isPublic: boolean;
   likeCount: number;
+  commentCount: number;
   hasLiked: boolean;
   createdAt: string;
   author: User;

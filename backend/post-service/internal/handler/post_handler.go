@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/chetansachan/socialflow/post-service/internal/models"
+	"github.com/chetansachan/socialflow/post-service/internal/repository"
 	"github.com/chetansachan/socialflow/post-service/internal/services"
 	postpb "github.com/chetansachan/socialflow/proto"
 	"github.com/google/uuid"
@@ -16,10 +17,19 @@ import (
 type PostHandler struct {
 	postpb.UnimplementedPostServiceServer
 	postService services.PostService
+	// media is optional: the gRPC API is useful without a media store (tests,
+	// a deployment that fronts Cloudinary), so it is attached separately.
+	media repository.MediaStore
 }
 
 func NewPostHandler(postService services.PostService) *PostHandler {
 	return &PostHandler{postService: postService}
+}
+
+// WithMediaStore attaches the store behind StoreMedia and ReadMedia.
+func (h *PostHandler) WithMediaStore(store repository.MediaStore) *PostHandler {
+	h.media = store
+	return h
 }
 
 func formatTimestamp(t *time.Time) string {
@@ -59,6 +69,7 @@ func (h *PostHandler) CreatePost(ctx context.Context, req *postpb.CreatePostRequ
 			MediaUrl:  post.MediaURL,
 			IsPublic:  post.IsPublic,
 			LikeCount: int32(post.LikeCount),
+			CommentCount: int32(post.CommentCount),
 			CreatedAt: post.CreatedAt.Format(time.RFC3339),
 			UpdatedAt: formatTimestamp(post.UpdatedAt),
 		},
@@ -82,6 +93,7 @@ func (h *PostHandler) GetPostById(ctx context.Context, input *postpb.PostByIdReq
 			MediaUrl:  res.MediaURL,
 			IsPublic:  res.IsPublic,
 			LikeCount: int32(res.LikeCount),
+			CommentCount: int32(res.CommentCount),
 			CreatedAt: res.CreatedAt.Format(time.RFC3339),
 			UpdatedAt: formatTimestamp(res.UpdatedAt),
 		},
@@ -107,6 +119,7 @@ func (h *PostHandler) GetAllPosts(ctx context.Context, input *postpb.AllPostRequ
 			MediaUrl:  res.MediaURL,
 			IsPublic:  res.IsPublic,
 			LikeCount: int32(res.LikeCount),
+			CommentCount: int32(res.CommentCount),
 			CreatedAt: res.CreatedAt.Format(time.RFC3339),
 			UpdatedAt: formatTimestamp(res.UpdatedAt),
 		})
@@ -165,6 +178,7 @@ func (h *PostHandler) UpdatePost(ctx context.Context, req *postpb.UpdatePostRequ
 			MediaUrl:  post.MediaURL,
 			IsPublic:  post.IsPublic,
 			LikeCount: int32(post.LikeCount),
+			CommentCount: int32(post.CommentCount),
 			CreatedAt: post.CreatedAt.Format(time.RFC3339),
 			UpdatedAt: formatTimestamp(post.UpdatedAt),
 		},
@@ -190,6 +204,7 @@ func (h *PostHandler) GetAllArchivedPosts(ctx context.Context, input *postpb.All
 			MediaUrl:  res.MediaURL,
 			IsPublic:  res.IsPublic,
 			LikeCount: int32(res.LikeCount),
+			CommentCount: int32(res.CommentCount),
 			CreatedAt: res.CreatedAt.Format(time.RFC3339),
 			UpdatedAt: formatTimestamp(res.UpdatedAt),
 		})
@@ -217,6 +232,7 @@ func (h *PostHandler) GetArchivedPostById(ctx context.Context, input *postpb.Arc
 			MediaUrl:  post.MediaURL,
 			IsPublic:  post.IsPublic,
 			LikeCount: int32(post.LikeCount),
+			CommentCount: int32(post.CommentCount),
 			CreatedAt: post.CreatedAt.Format(time.RFC3339),
 			UpdatedAt: formatTimestamp(post.UpdatedAt),
 		},
@@ -289,6 +305,7 @@ func (h *PostHandler) GetAllLikedPosts(ctx context.Context, req *postpb.GetAllLi
 			MediaUrl:  p.MediaURL,
 			IsPublic:  p.IsPublic,
 			LikeCount: int32(p.LikeCount),
+			CommentCount: int32(p.CommentCount),
 			CreatedAt: p.CreatedAt.Format(time.RFC3339),
 			UpdatedAt: formatTimestamp(p.UpdatedAt),
 		})
@@ -342,6 +359,7 @@ func toPostPB(post *models.Post) *postpb.Post {
 		MediaUrl:  post.MediaURL,
 		IsPublic:  post.IsPublic,
 		LikeCount: int32(post.LikeCount),
+		CommentCount: int32(post.CommentCount),
 		CreatedAt: post.CreatedAt.Format(time.RFC3339),
 		UpdatedAt: formatTimestamp(post.UpdatedAt),
 	}

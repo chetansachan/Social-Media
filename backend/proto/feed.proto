@@ -18,6 +18,7 @@ message FeedPost {
     int32 like_count = 6;
     string created_at = 7;
     string updated_at = 8;
+    int32 comment_count = 9;
 }
 
 message GetFeedRequest {

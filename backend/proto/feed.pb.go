@@ -2,7 +2,7 @@
 // versions:
 // 	protoc-gen-go v1.36.12
 // 	protoc        v7.36.0
-// source: proto/feed.proto
+// source: feed.proto
 
 package proto
 
@@ -31,13 +31,14 @@ type FeedPost struct {
 	LikeCount     int32                  `protobuf:"varint,6,opt,name=like_count,json=likeCount,proto3" json:"like_count,omitempty"`
 	CreatedAt     string                 `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt     string                 `protobuf:"bytes,8,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	CommentCount  int32                  `protobuf:"varint,9,opt,name=comment_count,json=commentCount,proto3" json:"comment_count,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *FeedPost) Reset() {
 	*x = FeedPost{}
-	mi := &file_proto_feed_proto_msgTypes[0]
+	mi := &file_feed_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -49,7 +50,7 @@ func (x *FeedPost) String() string {
 func (*FeedPost) ProtoMessage() {}
 
 func (x *FeedPost) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_feed_proto_msgTypes[0]
+	mi := &file_feed_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -62,7 +63,7 @@ func (x *FeedPost) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FeedPost.ProtoReflect.Descriptor instead.
 func (*FeedPost) Descriptor() ([]byte, []int) {
-	return file_proto_feed_proto_rawDescGZIP(), []int{0}
+	return file_feed_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *FeedPost) GetId() string {
@@ -121,6 +122,13 @@ func (x *FeedPost) GetUpdatedAt() string {
 	return ""
 }
 
+func (x *FeedPost) GetCommentCount() int32 {
+	if x != nil {
+		return x.CommentCount
+	}
+	return 0
+}
+
 type GetFeedRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
@@ -132,7 +140,7 @@ type GetFeedRequest struct {
 
 func (x *GetFeedRequest) Reset() {
 	*x = GetFeedRequest{}
-	mi := &file_proto_feed_proto_msgTypes[1]
+	mi := &file_feed_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -144,7 +152,7 @@ func (x *GetFeedRequest) String() string {
 func (*GetFeedRequest) ProtoMessage() {}
 
 func (x *GetFeedRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_feed_proto_msgTypes[1]
+	mi := &file_feed_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -157,7 +165,7 @@ func (x *GetFeedRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetFeedRequest.ProtoReflect.Descriptor instead.
 func (*GetFeedRequest) Descriptor() ([]byte, []int) {
-	return file_proto_feed_proto_rawDescGZIP(), []int{1}
+	return file_feed_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *GetFeedRequest) GetUserId() string {
@@ -192,7 +200,7 @@ type GetFeedResponse struct {
 
 func (x *GetFeedResponse) Reset() {
 	*x = GetFeedResponse{}
-	mi := &file_proto_feed_proto_msgTypes[2]
+	mi := &file_feed_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -204,7 +212,7 @@ func (x *GetFeedResponse) String() string {
 func (*GetFeedResponse) ProtoMessage() {}
 
 func (x *GetFeedResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_feed_proto_msgTypes[2]
+	mi := &file_feed_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -217,7 +225,7 @@ func (x *GetFeedResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetFeedResponse.ProtoReflect.Descriptor instead.
 func (*GetFeedResponse) Descriptor() ([]byte, []int) {
-	return file_proto_feed_proto_rawDescGZIP(), []int{2}
+	return file_feed_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *GetFeedResponse) GetPosts() []*FeedPost {
@@ -250,7 +258,7 @@ type InvalidateUserFeedRequest struct {
 
 func (x *InvalidateUserFeedRequest) Reset() {
 	*x = InvalidateUserFeedRequest{}
-	mi := &file_proto_feed_proto_msgTypes[3]
+	mi := &file_feed_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -262,7 +270,7 @@ func (x *InvalidateUserFeedRequest) String() string {
 func (*InvalidateUserFeedRequest) ProtoMessage() {}
 
 func (x *InvalidateUserFeedRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_feed_proto_msgTypes[3]
+	mi := &file_feed_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -275,7 +283,7 @@ func (x *InvalidateUserFeedRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvalidateUserFeedRequest.ProtoReflect.Descriptor instead.
 func (*InvalidateUserFeedRequest) Descriptor() ([]byte, []int) {
-	return file_proto_feed_proto_rawDescGZIP(), []int{3}
+	return file_feed_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *InvalidateUserFeedRequest) GetUserId() string {
@@ -294,7 +302,7 @@ type InvalidateUserFeedResponse struct {
 
 func (x *InvalidateUserFeedResponse) Reset() {
 	*x = InvalidateUserFeedResponse{}
-	mi := &file_proto_feed_proto_msgTypes[4]
+	mi := &file_feed_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -306,7 +314,7 @@ func (x *InvalidateUserFeedResponse) String() string {
 func (*InvalidateUserFeedResponse) ProtoMessage() {}
 
 func (x *InvalidateUserFeedResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_feed_proto_msgTypes[4]
+	mi := &file_feed_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -319,7 +327,7 @@ func (x *InvalidateUserFeedResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvalidateUserFeedResponse.ProtoReflect.Descriptor instead.
 func (*InvalidateUserFeedResponse) Descriptor() ([]byte, []int) {
-	return file_proto_feed_proto_rawDescGZIP(), []int{4}
+	return file_feed_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *InvalidateUserFeedResponse) GetSuccess() bool {
@@ -329,11 +337,12 @@ func (x *InvalidateUserFeedResponse) GetSuccess() bool {
 	return false
 }
 
-var File_proto_feed_proto protoreflect.FileDescriptor
+var File_feed_proto protoreflect.FileDescriptor
 
-const file_proto_feed_proto_rawDesc = "" +
+const file_feed_proto_rawDesc = "" +
 	"\n" +
-	"\x10proto/feed.proto\x12\x04feed\"\xe8\x01\n" +
+	"\n" +
+	"feed.proto\x12\x04feed\"\x8d\x02\n" +
 	"\bFeedPost\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\tauthor_id\x18\x02 \x01(\tR\bauthorId\x12\x18\n" +
@@ -345,7 +354,8 @@ const file_proto_feed_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\a \x01(\tR\tcreatedAt\x12\x1d\n" +
 	"\n" +
-	"updated_at\x18\b \x01(\tR\tupdatedAt\"^\n" +
+	"updated_at\x18\b \x01(\tR\tupdatedAt\x12#\n" +
+	"\rcomment_count\x18\t \x01(\x05R\fcommentCount\"^\n" +
 	"\x0eGetFeedRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1b\n" +
 	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x16\n" +
@@ -364,26 +374,26 @@ const file_proto_feed_proto_rawDesc = "" +
 	"\x12InvalidateUserFeed\x12\x1f.feed.InvalidateUserFeedRequest\x1a .feed.InvalidateUserFeedResponseB*Z(github.com/chetansachan/socialflow/protob\x06proto3"
 
 var (
-	file_proto_feed_proto_rawDescOnce sync.Once
-	file_proto_feed_proto_rawDescData []byte
+	file_feed_proto_rawDescOnce sync.Once
+	file_feed_proto_rawDescData []byte
 )
 
-func file_proto_feed_proto_rawDescGZIP() []byte {
-	file_proto_feed_proto_rawDescOnce.Do(func() {
-		file_proto_feed_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_proto_feed_proto_rawDesc), len(file_proto_feed_proto_rawDesc)))
+func file_feed_proto_rawDescGZIP() []byte {
+	file_feed_proto_rawDescOnce.Do(func() {
+		file_feed_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_feed_proto_rawDesc), len(file_feed_proto_rawDesc)))
 	})
-	return file_proto_feed_proto_rawDescData
+	return file_feed_proto_rawDescData
 }
 
-var file_proto_feed_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
-var file_proto_feed_proto_goTypes = []any{
+var file_feed_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_feed_proto_goTypes = []any{
 	(*FeedPost)(nil),                   // 0: feed.FeedPost
 	(*GetFeedRequest)(nil),             // 1: feed.GetFeedRequest
 	(*GetFeedResponse)(nil),            // 2: feed.GetFeedResponse
 	(*InvalidateUserFeedRequest)(nil),  // 3: feed.InvalidateUserFeedRequest
 	(*InvalidateUserFeedResponse)(nil), // 4: feed.InvalidateUserFeedResponse
 }
-var file_proto_feed_proto_depIdxs = []int32{
+var file_feed_proto_depIdxs = []int32{
 	0, // 0: feed.GetFeedResponse.posts:type_name -> feed.FeedPost
 	1, // 1: feed.FeedService.GetFeed:input_type -> feed.GetFeedRequest
 	3, // 2: feed.FeedService.InvalidateUserFeed:input_type -> feed.InvalidateUserFeedRequest
@@ -396,26 +406,26 @@ var file_proto_feed_proto_depIdxs = []int32{
 	0, // [0:1] is the sub-list for field type_name
 }
 
-func init() { file_proto_feed_proto_init() }
-func file_proto_feed_proto_init() {
-	if File_proto_feed_proto != nil {
+func init() { file_feed_proto_init() }
+func file_feed_proto_init() {
+	if File_feed_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_feed_proto_rawDesc), len(file_proto_feed_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_feed_proto_rawDesc), len(file_feed_proto_rawDesc)),
 			NumEnums:      0,
 			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
-		GoTypes:           file_proto_feed_proto_goTypes,
-		DependencyIndexes: file_proto_feed_proto_depIdxs,
-		MessageInfos:      file_proto_feed_proto_msgTypes,
+		GoTypes:           file_feed_proto_goTypes,
+		DependencyIndexes: file_feed_proto_depIdxs,
+		MessageInfos:      file_feed_proto_msgTypes,
 	}.Build()
-	File_proto_feed_proto = out.File
-	file_proto_feed_proto_goTypes = nil
-	file_proto_feed_proto_depIdxs = nil
+	File_feed_proto = out.File
+	file_feed_proto_goTypes = nil
+	file_feed_proto_depIdxs = nil
 }

@@ -49,7 +49,8 @@ func (h *FeedHandler) GetFeed(ctx context.Context, req *feedpb.GetFeedRequest) (
 			Content:   post.Content,
 			MediaUrl:  post.MediaURL,
 			IsPublic:  post.IsPublic,
-			LikeCount: post.LikeCount,
+			LikeCount:    post.LikeCount,
+			CommentCount: post.CommentCount,
 			CreatedAt: post.CreatedAt.Format(time.RFC3339),
 			UpdatedAt: updatedAt,
 		})

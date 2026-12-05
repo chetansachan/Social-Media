@@ -12,7 +12,8 @@ type Post struct {
 	Content   string     `json:"content"`
 	MediaURL  string     `json:"media_url"`
 	IsPublic  bool       `json:"is_public"`
-	LikeCount int        `json:"like_count"`
+	LikeCount    int        `json:"like_count"`
+	CommentCount int        `json:"comment_count"`
 	CreatedAt time.Time  `json:"created_at"`
 	UpdatedAt *time.Time `json:"updated_at"`
 	DeletedAt *time.Time `json:"deleted_at,omitempty"`

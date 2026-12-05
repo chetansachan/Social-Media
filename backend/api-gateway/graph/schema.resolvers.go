@@ -1364,13 +1364,13 @@ func (r *queryResolver) GetMessages(ctx context.Context, conversationID string, 
 // GetPresence is the resolver for the getPresence field. Only the caller is
 // required: presence is public metadata and the requested ids come from the
 // query itself, so there is nothing to scope beyond "be logged in".
-func (r *queryResolver) GetPresence(ctx context.Context, userIDs []string) (map[string]any, error) {
+func (r *queryResolver) GetPresence(ctx context.Context, userIds []string) (map[string]any, error) {
 	if _, err := requireViewer(ctx); err != nil {
 		return nil, err
 	}
 
 	res, err := r.ChatClient.GetPresence(ctx, &socialflowpb.GetPresenceRequest{
-		UserIds: userIDs,
+		UserIds: userIds,
 	})
 	if err != nil {
 		return nil, err

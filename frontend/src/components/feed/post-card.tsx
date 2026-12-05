@@ -198,7 +198,7 @@ export function PostCard({
           postId={post.id}
           liked={post.hasLiked}
           likeCount={post.likeCount}
-          replyCount={replyCount}
+          replyCount={replyCount ?? post.commentCount}
           onLike={() => onLike?.(post, !post.hasLiked)}
           error={likeError}
         />

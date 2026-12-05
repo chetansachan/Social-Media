@@ -31,6 +31,7 @@ type Post struct {
 	LikeCount     int32                  `protobuf:"varint,6,opt,name=like_count,json=likeCount,proto3" json:"like_count,omitempty"`
 	CreatedAt     string                 `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt     string                 `protobuf:"bytes,8,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	CommentCount  int32                  `protobuf:"varint,9,opt,name=comment_count,json=commentCount,proto3" json:"comment_count,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -119,6 +120,13 @@ func (x *Post) GetUpdatedAt() string {
 		return x.UpdatedAt
 	}
 	return ""
+}
+
+func (x *Post) GetCommentCount() int32 {
+	if x != nil {
+		return x.CommentCount
+	}
+	return 0
 }
 
 type PostByIdRequest struct {
@@ -1425,6 +1433,224 @@ func (x *GetUploadSignatureResponse) GetExpiresAt() int64 {
 	return 0
 }
 
+// Media storage for the hosted deployment. There is no object store there, so
+// the bytes live in Postgres and the gateway serves them back at /media/{id}.
+type StoreMediaRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Data          []byte                 `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	ContentType   string                 `protobuf:"bytes,2,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
+	FileName      string                 `protobuf:"bytes,3,opt,name=file_name,json=fileName,proto3" json:"file_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StoreMediaRequest) Reset() {
+	*x = StoreMediaRequest{}
+	mi := &file_post_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StoreMediaRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StoreMediaRequest) ProtoMessage() {}
+
+func (x *StoreMediaRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_post_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StoreMediaRequest.ProtoReflect.Descriptor instead.
+func (*StoreMediaRequest) Descriptor() ([]byte, []int) {
+	return file_post_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *StoreMediaRequest) GetData() []byte {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *StoreMediaRequest) GetContentType() string {
+	if x != nil {
+		return x.ContentType
+	}
+	return ""
+}
+
+func (x *StoreMediaRequest) GetFileName() string {
+	if x != nil {
+		return x.FileName
+	}
+	return ""
+}
+
+type StoreMediaResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	ContentType   string                 `protobuf:"bytes,2,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
+	Size          int64                  `protobuf:"varint,3,opt,name=size,proto3" json:"size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StoreMediaResponse) Reset() {
+	*x = StoreMediaResponse{}
+	mi := &file_post_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StoreMediaResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StoreMediaResponse) ProtoMessage() {}
+
+func (x *StoreMediaResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_post_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StoreMediaResponse.ProtoReflect.Descriptor instead.
+func (*StoreMediaResponse) Descriptor() ([]byte, []int) {
+	return file_post_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *StoreMediaResponse) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *StoreMediaResponse) GetContentType() string {
+	if x != nil {
+		return x.ContentType
+	}
+	return ""
+}
+
+func (x *StoreMediaResponse) GetSize() int64 {
+	if x != nil {
+		return x.Size
+	}
+	return 0
+}
+
+type ReadMediaRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReadMediaRequest) Reset() {
+	*x = ReadMediaRequest{}
+	mi := &file_post_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReadMediaRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReadMediaRequest) ProtoMessage() {}
+
+func (x *ReadMediaRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_post_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReadMediaRequest.ProtoReflect.Descriptor instead.
+func (*ReadMediaRequest) Descriptor() ([]byte, []int) {
+	return file_post_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *ReadMediaRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type ReadMediaResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ContentType   string                 `protobuf:"bytes,1,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
+	Data          []byte                 `protobuf:"bytes,2,opt,name=data,proto3" json:"data,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReadMediaResponse) Reset() {
+	*x = ReadMediaResponse{}
+	mi := &file_post_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReadMediaResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReadMediaResponse) ProtoMessage() {}
+
+func (x *ReadMediaResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_post_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReadMediaResponse.ProtoReflect.Descriptor instead.
+func (*ReadMediaResponse) Descriptor() ([]byte, []int) {
+	return file_post_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *ReadMediaResponse) GetContentType() string {
+	if x != nil {
+		return x.ContentType
+	}
+	return ""
+}
+
+func (x *ReadMediaResponse) GetData() []byte {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
 type SearchPostsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Plain keywords or hashtags such as "#golang".
@@ -1436,7 +1662,7 @@ type SearchPostsRequest struct {
 
 func (x *SearchPostsRequest) Reset() {
 	*x = SearchPostsRequest{}
-	mi := &file_post_proto_msgTypes[27]
+	mi := &file_post_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1448,7 +1674,7 @@ func (x *SearchPostsRequest) String() string {
 func (*SearchPostsRequest) ProtoMessage() {}
 
 func (x *SearchPostsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_post_proto_msgTypes[27]
+	mi := &file_post_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1461,7 +1687,7 @@ func (x *SearchPostsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchPostsRequest.ProtoReflect.Descriptor instead.
 func (*SearchPostsRequest) Descriptor() ([]byte, []int) {
-	return file_post_proto_rawDescGZIP(), []int{27}
+	return file_post_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *SearchPostsRequest) GetQuery() string {
@@ -1488,7 +1714,7 @@ type SearchPostsResponse struct {
 
 func (x *SearchPostsResponse) Reset() {
 	*x = SearchPostsResponse{}
-	mi := &file_post_proto_msgTypes[28]
+	mi := &file_post_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1500,7 +1726,7 @@ func (x *SearchPostsResponse) String() string {
 func (*SearchPostsResponse) ProtoMessage() {}
 
 func (x *SearchPostsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_post_proto_msgTypes[28]
+	mi := &file_post_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1513,7 +1739,7 @@ func (x *SearchPostsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchPostsResponse.ProtoReflect.Descriptor instead.
 func (*SearchPostsResponse) Descriptor() ([]byte, []int) {
-	return file_post_proto_rawDescGZIP(), []int{28}
+	return file_post_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *SearchPostsResponse) GetPosts() []*Post {
@@ -1528,7 +1754,7 @@ var File_post_proto protoreflect.FileDescriptor
 const file_post_proto_rawDesc = "" +
 	"\n" +
 	"\n" +
-	"post.proto\x12\x04post\"\xe4\x01\n" +
+	"post.proto\x12\x04post\"\x89\x02\n" +
 	"\x04Post\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\tauthor_id\x18\x02 \x01(\tR\bauthorId\x12\x18\n" +
@@ -1540,7 +1766,8 @@ const file_post_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\a \x01(\tR\tcreatedAt\x12\x1d\n" +
 	"\n" +
-	"updated_at\x18\b \x01(\tR\tupdatedAt\"!\n" +
+	"updated_at\x18\b \x01(\tR\tupdatedAt\x12#\n" +
+	"\rcomment_count\x18\t \x01(\x05R\fcommentCount\"!\n" +
 	"\x0fPostByIdRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"2\n" +
 	"\x10PostByIdResponse\x12\x1e\n" +
@@ -1632,13 +1859,26 @@ const file_post_proto_rawDesc = "" +
 	"\n" +
 	"upload_url\x18\a \x01(\tR\tuploadUrl\x12\x1d\n" +
 	"\n" +
-	"expires_at\x18\b \x01(\x03R\texpiresAt\"@\n" +
+	"expires_at\x18\b \x01(\x03R\texpiresAt\"g\n" +
+	"\x11StoreMediaRequest\x12\x12\n" +
+	"\x04data\x18\x01 \x01(\fR\x04data\x12!\n" +
+	"\fcontent_type\x18\x02 \x01(\tR\vcontentType\x12\x1b\n" +
+	"\tfile_name\x18\x03 \x01(\tR\bfileName\"[\n" +
+	"\x12StoreMediaResponse\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
+	"\fcontent_type\x18\x02 \x01(\tR\vcontentType\x12\x12\n" +
+	"\x04size\x18\x03 \x01(\x03R\x04size\"\"\n" +
+	"\x10ReadMediaRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"J\n" +
+	"\x11ReadMediaResponse\x12!\n" +
+	"\fcontent_type\x18\x01 \x01(\tR\vcontentType\x12\x12\n" +
+	"\x04data\x18\x02 \x01(\fR\x04data\"@\n" +
 	"\x12SearchPostsRequest\x12\x14\n" +
 	"\x05query\x18\x01 \x01(\tR\x05query\x12\x14\n" +
 	"\x05limit\x18\x02 \x01(\x05R\x05limit\"7\n" +
 	"\x13SearchPostsResponse\x12 \n" +
 	"\x05posts\x18\x01 \x03(\v2\n" +
-	".post.PostR\x05posts2\x95\b\n" +
+	".post.PostR\x05posts2\x94\t\n" +
 	"\vPostService\x12?\n" +
 	"\n" +
 	"CreatePost\x12\x17.post.CreatePostRequest\x1a\x18.post.CreatePostResponse\x12<\n" +
@@ -1655,7 +1895,10 @@ const file_post_proto_rawDesc = "" +
 	"\x10GetAllPostLikers\x12\x1d.post.GetAllPostLikersRequest\x1a\x1e.post.GetAllPostLikersResponse\x12Q\n" +
 	"\x10GetAllLikedPosts\x12\x1d.post.GetAllLikedPostsRequest\x1a\x1e.post.GetAllLikedPostsResponse\x12H\n" +
 	"\rGetLikeStates\x12\x1a.post.GetLikeStatesRequest\x1a\x1b.post.GetLikeStatesResponse\x12W\n" +
-	"\x12GetUploadSignature\x12\x1f.post.GetUploadSignatureRequest\x1a .post.GetUploadSignatureResponse\x12B\n" +
+	"\x12GetUploadSignature\x12\x1f.post.GetUploadSignatureRequest\x1a .post.GetUploadSignatureResponse\x12?\n" +
+	"\n" +
+	"StoreMedia\x12\x17.post.StoreMediaRequest\x1a\x18.post.StoreMediaResponse\x12<\n" +
+	"\tReadMedia\x12\x16.post.ReadMediaRequest\x1a\x17.post.ReadMediaResponse\x12B\n" +
 	"\vSearchPosts\x12\x18.post.SearchPostsRequest\x1a\x19.post.SearchPostsResponseB*Z(github.com/chetansachan/socialflow/protob\x06proto3"
 
 var (
@@ -1670,7 +1913,7 @@ func file_post_proto_rawDescGZIP() []byte {
 	return file_post_proto_rawDescData
 }
 
-var file_post_proto_msgTypes = make([]protoimpl.MessageInfo, 30)
+var file_post_proto_msgTypes = make([]protoimpl.MessageInfo, 34)
 var file_post_proto_goTypes = []any{
 	(*Post)(nil),                       // 0: post.Post
 	(*PostByIdRequest)(nil),            // 1: post.PostByIdRequest
@@ -1699,9 +1942,13 @@ var file_post_proto_goTypes = []any{
 	(*GetLikeStatesResponse)(nil),      // 24: post.GetLikeStatesResponse
 	(*GetUploadSignatureRequest)(nil),  // 25: post.GetUploadSignatureRequest
 	(*GetUploadSignatureResponse)(nil), // 26: post.GetUploadSignatureResponse
-	(*SearchPostsRequest)(nil),         // 27: post.SearchPostsRequest
-	(*SearchPostsResponse)(nil),        // 28: post.SearchPostsResponse
-	nil,                                // 29: post.GetLikeStatesResponse.LikedEntry
+	(*StoreMediaRequest)(nil),          // 27: post.StoreMediaRequest
+	(*StoreMediaResponse)(nil),         // 28: post.StoreMediaResponse
+	(*ReadMediaRequest)(nil),           // 29: post.ReadMediaRequest
+	(*ReadMediaResponse)(nil),          // 30: post.ReadMediaResponse
+	(*SearchPostsRequest)(nil),         // 31: post.SearchPostsRequest
+	(*SearchPostsResponse)(nil),        // 32: post.SearchPostsResponse
+	nil,                                // 33: post.GetLikeStatesResponse.LikedEntry
 }
 var file_post_proto_depIdxs = []int32{
 	0,  // 0: post.PostByIdResponse.post:type_name -> post.Post
@@ -1711,7 +1958,7 @@ var file_post_proto_depIdxs = []int32{
 	0,  // 4: post.AllArchivedPostResponse.post:type_name -> post.Post
 	0,  // 5: post.AllPostResponse.post:type_name -> post.Post
 	0,  // 6: post.GetAllLikedPostsResponse.post:type_name -> post.Post
-	29, // 7: post.GetLikeStatesResponse.liked:type_name -> post.GetLikeStatesResponse.LikedEntry
+	33, // 7: post.GetLikeStatesResponse.liked:type_name -> post.GetLikeStatesResponse.LikedEntry
 	0,  // 8: post.SearchPostsResponse.posts:type_name -> post.Post
 	5,  // 9: post.PostService.CreatePost:input_type -> post.CreatePostRequest
 	1,  // 10: post.PostService.GetPostById:input_type -> post.PostByIdRequest
@@ -1726,23 +1973,27 @@ var file_post_proto_depIdxs = []int32{
 	21, // 19: post.PostService.GetAllLikedPosts:input_type -> post.GetAllLikedPostsRequest
 	23, // 20: post.PostService.GetLikeStates:input_type -> post.GetLikeStatesRequest
 	25, // 21: post.PostService.GetUploadSignature:input_type -> post.GetUploadSignatureRequest
-	27, // 22: post.PostService.SearchPosts:input_type -> post.SearchPostsRequest
-	6,  // 23: post.PostService.CreatePost:output_type -> post.CreatePostResponse
-	2,  // 24: post.PostService.GetPostById:output_type -> post.PostByIdResponse
-	4,  // 25: post.PostService.DeletePost:output_type -> post.DeletePostResponse
-	8,  // 26: post.PostService.UpdatePost:output_type -> post.UpdatePostResponse
-	12, // 27: post.PostService.MovePostToArchived:output_type -> post.MovePostToArchivedResponse
-	10, // 28: post.PostService.GetArchivedPostById:output_type -> post.ArchivedPostByIdResponse
-	14, // 29: post.PostService.GetAllArchivedPosts:output_type -> post.AllArchivedPostResponse
-	16, // 30: post.PostService.GetAllPosts:output_type -> post.AllPostResponse
-	18, // 31: post.PostService.LikePost:output_type -> post.LikePostResponse
-	20, // 32: post.PostService.GetAllPostLikers:output_type -> post.GetAllPostLikersResponse
-	22, // 33: post.PostService.GetAllLikedPosts:output_type -> post.GetAllLikedPostsResponse
-	24, // 34: post.PostService.GetLikeStates:output_type -> post.GetLikeStatesResponse
-	26, // 35: post.PostService.GetUploadSignature:output_type -> post.GetUploadSignatureResponse
-	28, // 36: post.PostService.SearchPosts:output_type -> post.SearchPostsResponse
-	23, // [23:37] is the sub-list for method output_type
-	9,  // [9:23] is the sub-list for method input_type
+	27, // 22: post.PostService.StoreMedia:input_type -> post.StoreMediaRequest
+	29, // 23: post.PostService.ReadMedia:input_type -> post.ReadMediaRequest
+	31, // 24: post.PostService.SearchPosts:input_type -> post.SearchPostsRequest
+	6,  // 25: post.PostService.CreatePost:output_type -> post.CreatePostResponse
+	2,  // 26: post.PostService.GetPostById:output_type -> post.PostByIdResponse
+	4,  // 27: post.PostService.DeletePost:output_type -> post.DeletePostResponse
+	8,  // 28: post.PostService.UpdatePost:output_type -> post.UpdatePostResponse
+	12, // 29: post.PostService.MovePostToArchived:output_type -> post.MovePostToArchivedResponse
+	10, // 30: post.PostService.GetArchivedPostById:output_type -> post.ArchivedPostByIdResponse
+	14, // 31: post.PostService.GetAllArchivedPosts:output_type -> post.AllArchivedPostResponse
+	16, // 32: post.PostService.GetAllPosts:output_type -> post.AllPostResponse
+	18, // 33: post.PostService.LikePost:output_type -> post.LikePostResponse
+	20, // 34: post.PostService.GetAllPostLikers:output_type -> post.GetAllPostLikersResponse
+	22, // 35: post.PostService.GetAllLikedPosts:output_type -> post.GetAllLikedPostsResponse
+	24, // 36: post.PostService.GetLikeStates:output_type -> post.GetLikeStatesResponse
+	26, // 37: post.PostService.GetUploadSignature:output_type -> post.GetUploadSignatureResponse
+	28, // 38: post.PostService.StoreMedia:output_type -> post.StoreMediaResponse
+	30, // 39: post.PostService.ReadMedia:output_type -> post.ReadMediaResponse
+	32, // 40: post.PostService.SearchPosts:output_type -> post.SearchPostsResponse
+	25, // [25:41] is the sub-list for method output_type
+	9,  // [9:25] is the sub-list for method input_type
 	9,  // [9:9] is the sub-list for extension type_name
 	9,  // [9:9] is the sub-list for extension extendee
 	0,  // [0:9] is the sub-list for field type_name
@@ -1761,7 +2012,7 @@ func file_post_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_post_proto_rawDesc), len(file_post_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   30,
+			NumMessages:   34,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

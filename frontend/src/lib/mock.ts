@@ -80,6 +80,9 @@ function makePost(
     mediaUrl,
     isPublic: true,
     likeCount,
+    // Demo post cards show a discussion count so the reply affordance is not
+    // the one action with an empty label.
+    commentCount: likeCount > 0 ? Math.max(1, Math.round(likeCount / 12)) : 0,
     hasLiked,
     createdAt,
     updatedAt: createdAt,

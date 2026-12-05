@@ -10,7 +10,8 @@ type FeedPost struct {
 	Content   string     `json:"content"`
 	MediaURL  string     `json:"media_url"`
 	IsPublic  bool       `json:"is_public"`
-	LikeCount int32      `json:"like_count"`
+	LikeCount    int32      `json:"like_count"`
+	CommentCount int32      `json:"comment_count"`
 	CreatedAt time.Time  `json:"created_at"`
 	UpdatedAt *time.Time `json:"updated_at,omitempty"`
 }

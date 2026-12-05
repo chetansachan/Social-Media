@@ -21,6 +21,7 @@ import (
 	"github.com/chetansachan/socialflow/api-gateway/auth"
 	"github.com/chetansachan/socialflow/api-gateway/graph"
 	"github.com/chetansachan/socialflow/api-gateway/graph/dataloader"
+	"github.com/chetansachan/socialflow/api-gateway/media"
 	"github.com/chetansachan/socialflow/api-gateway/ratelimit"
 	"github.com/chetansachan/socialflow/platform/observability"
 	socialflowpb "github.com/chetansachan/socialflow/proto"
@@ -207,6 +208,11 @@ func run() error {
 
 	mux.Handle("/", playground.Handler("GraphQL playground", "/query"))
 
+	// Post media: uploads arrive from the Next.js proxy (which keeps the browser
+	// same-origin), reads are the plain requests an <img> or <video> makes.
+	mux.Handle("/media", media.Upload(postClient, logger))
+	mux.Handle("/media/", media.Read(postClient))
+
 	// The web client's realtime stream. It sits outside the GraphQL handler
 	// because EventSource cannot set an Authorization header on a POST, and the
 	// query parameter that gqlgen's WebSocket transport reads would put the
@@ -350,6 +356,12 @@ func dial(address string, rpcTimeout time.Duration, breakers *breakerSet) (*conn
 			// round robin spreads calls across them instead of pinning one
 			// subchannel.
 			grpc.WithDefaultServiceConfig(`{"loadBalancingConfig":[{"round_robin":{}}]}`),
+		// Media uploads are one unary message of up to 10 MB; the gRPC
+		// default of 4 MB would fail the largest allowed image.
+		grpc.WithDefaultCallOptions(
+			grpc.MaxCallRecvMsgSize(16<<20),
+			grpc.MaxCallSendMsgSize(16<<20),
+		),
 			grpc.WithChainUnaryInterceptor(
 				auth.UnaryClientInterceptor(),
 				timeoutInterceptor(rpcTimeout),
