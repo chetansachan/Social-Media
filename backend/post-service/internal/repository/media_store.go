@@ -15,7 +15,11 @@ import (
 // MaxMediaBytes is one upload's budget. It is deliberately below the 64 MB a
 // video could be: the bytes live in the same Postgres instance as the rest of
 // the app, so a single post must not be able to fill it.
-const MaxMediaBytes = 10 << 20
+// MaxMediaBytes is the ceiling for one upload. It is deliberately generous:
+// a phone photo is routinely 5-20 MB, and refusing those is the difference
+// between a working composer and one that argues with the user. At the free
+// database's 1 GB that is still forty full-size uploads.
+const MaxMediaBytes = 25 << 20
 
 var (
 	// ErrMediaTooLarge means the upload exceeded MaxMediaBytes.

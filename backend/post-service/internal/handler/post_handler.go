@@ -63,15 +63,15 @@ func (h *PostHandler) CreatePost(ctx context.Context, req *postpb.CreatePostRequ
 
 	return &postpb.CreatePostResponse{
 		Post: &postpb.Post{
-			Id:        post.ID.String(),
-			AuthorId:  post.AuthorID.String(),
-			Content:   post.Content,
-			MediaUrl:  post.MediaURL,
-			IsPublic:  post.IsPublic,
-			LikeCount: int32(post.LikeCount),
+			Id:           post.ID.String(),
+			AuthorId:     post.AuthorID.String(),
+			Content:      post.Content,
+			MediaUrl:     post.MediaURL,
+			IsPublic:     post.IsPublic,
+			LikeCount:    int32(post.LikeCount),
 			CommentCount: int32(post.CommentCount),
-			CreatedAt: post.CreatedAt.Format(time.RFC3339),
-			UpdatedAt: formatTimestamp(post.UpdatedAt),
+			CreatedAt:    post.CreatedAt.Format(time.RFC3339),
+			UpdatedAt:    formatTimestamp(post.UpdatedAt),
 		},
 	}, nil
 }
@@ -87,15 +87,15 @@ func (h *PostHandler) GetPostById(ctx context.Context, input *postpb.PostByIdReq
 
 	return &postpb.PostByIdResponse{
 		Post: &postpb.Post{
-			Id:        res.ID.String(),
-			AuthorId:  res.AuthorID.String(),
-			Content:   res.Content,
-			MediaUrl:  res.MediaURL,
-			IsPublic:  res.IsPublic,
-			LikeCount: int32(res.LikeCount),
+			Id:           res.ID.String(),
+			AuthorId:     res.AuthorID.String(),
+			Content:      res.Content,
+			MediaUrl:     res.MediaURL,
+			IsPublic:     res.IsPublic,
+			LikeCount:    int32(res.LikeCount),
 			CommentCount: int32(res.CommentCount),
-			CreatedAt: res.CreatedAt.Format(time.RFC3339),
-			UpdatedAt: formatTimestamp(res.UpdatedAt),
+			CreatedAt:    res.CreatedAt.Format(time.RFC3339),
+			UpdatedAt:    formatTimestamp(res.UpdatedAt),
 		},
 	}, nil
 }
@@ -113,15 +113,15 @@ func (h *PostHandler) GetAllPosts(ctx context.Context, input *postpb.AllPostRequ
 
 	for _, res := range posts {
 		Posts = append(Posts, &postpb.Post{
-			Id:        res.ID.String(),
-			AuthorId:  res.AuthorID.String(),
-			Content:   res.Content,
-			MediaUrl:  res.MediaURL,
-			IsPublic:  res.IsPublic,
-			LikeCount: int32(res.LikeCount),
+			Id:           res.ID.String(),
+			AuthorId:     res.AuthorID.String(),
+			Content:      res.Content,
+			MediaUrl:     res.MediaURL,
+			IsPublic:     res.IsPublic,
+			LikeCount:    int32(res.LikeCount),
 			CommentCount: int32(res.CommentCount),
-			CreatedAt: res.CreatedAt.Format(time.RFC3339),
-			UpdatedAt: formatTimestamp(res.UpdatedAt),
+			CreatedAt:    res.CreatedAt.Format(time.RFC3339),
+			UpdatedAt:    formatTimestamp(res.UpdatedAt),
 		})
 	}
 
@@ -172,15 +172,15 @@ func (h *PostHandler) UpdatePost(ctx context.Context, req *postpb.UpdatePostRequ
 
 	return &postpb.UpdatePostResponse{
 		Post: &postpb.Post{
-			Id:        post.ID.String(),
-			AuthorId:  post.AuthorID.String(),
-			Content:   post.Content,
-			MediaUrl:  post.MediaURL,
-			IsPublic:  post.IsPublic,
-			LikeCount: int32(post.LikeCount),
+			Id:           post.ID.String(),
+			AuthorId:     post.AuthorID.String(),
+			Content:      post.Content,
+			MediaUrl:     post.MediaURL,
+			IsPublic:     post.IsPublic,
+			LikeCount:    int32(post.LikeCount),
 			CommentCount: int32(post.CommentCount),
-			CreatedAt: post.CreatedAt.Format(time.RFC3339),
-			UpdatedAt: formatTimestamp(post.UpdatedAt),
+			CreatedAt:    post.CreatedAt.Format(time.RFC3339),
+			UpdatedAt:    formatTimestamp(post.UpdatedAt),
 		},
 	}, nil
 }
@@ -198,15 +198,15 @@ func (h *PostHandler) GetAllArchivedPosts(ctx context.Context, input *postpb.All
 
 	for _, res := range posts {
 		Posts = append(Posts, &postpb.Post{
-			Id:        res.ID.String(),
-			AuthorId:  res.AuthorID.String(),
-			Content:   res.Content,
-			MediaUrl:  res.MediaURL,
-			IsPublic:  res.IsPublic,
-			LikeCount: int32(res.LikeCount),
+			Id:           res.ID.String(),
+			AuthorId:     res.AuthorID.String(),
+			Content:      res.Content,
+			MediaUrl:     res.MediaURL,
+			IsPublic:     res.IsPublic,
+			LikeCount:    int32(res.LikeCount),
 			CommentCount: int32(res.CommentCount),
-			CreatedAt: res.CreatedAt.Format(time.RFC3339),
-			UpdatedAt: formatTimestamp(res.UpdatedAt),
+			CreatedAt:    res.CreatedAt.Format(time.RFC3339),
+			UpdatedAt:    formatTimestamp(res.UpdatedAt),
 		})
 	}
 
@@ -226,15 +226,15 @@ func (h *PostHandler) GetArchivedPostById(ctx context.Context, input *postpb.Arc
 
 	return &postpb.ArchivedPostByIdResponse{
 		Post: &postpb.Post{
-			Id:        post.ID.String(),
-			AuthorId:  post.AuthorID.String(),
-			Content:   post.Content,
-			MediaUrl:  post.MediaURL,
-			IsPublic:  post.IsPublic,
-			LikeCount: int32(post.LikeCount),
+			Id:           post.ID.String(),
+			AuthorId:     post.AuthorID.String(),
+			Content:      post.Content,
+			MediaUrl:     post.MediaURL,
+			IsPublic:     post.IsPublic,
+			LikeCount:    int32(post.LikeCount),
 			CommentCount: int32(post.CommentCount),
-			CreatedAt: post.CreatedAt.Format(time.RFC3339),
-			UpdatedAt: formatTimestamp(post.UpdatedAt),
+			CreatedAt:    post.CreatedAt.Format(time.RFC3339),
+			UpdatedAt:    formatTimestamp(post.UpdatedAt),
 		},
 	}, nil
 }
@@ -299,15 +299,15 @@ func (h *PostHandler) GetAllLikedPosts(ctx context.Context, req *postpb.GetAllLi
 	postsPB := make([]*postpb.Post, 0, len(posts))
 	for _, p := range posts {
 		postsPB = append(postsPB, &postpb.Post{
-			Id:        p.ID.String(),
-			AuthorId:  p.AuthorID.String(),
-			Content:   p.Content,
-			MediaUrl:  p.MediaURL,
-			IsPublic:  p.IsPublic,
-			LikeCount: int32(p.LikeCount),
+			Id:           p.ID.String(),
+			AuthorId:     p.AuthorID.String(),
+			Content:      p.Content,
+			MediaUrl:     p.MediaURL,
+			IsPublic:     p.IsPublic,
+			LikeCount:    int32(p.LikeCount),
 			CommentCount: int32(p.CommentCount),
-			CreatedAt: p.CreatedAt.Format(time.RFC3339),
-			UpdatedAt: formatTimestamp(p.UpdatedAt),
+			CreatedAt:    p.CreatedAt.Format(time.RFC3339),
+			UpdatedAt:    formatTimestamp(p.UpdatedAt),
 		})
 	}
 
@@ -353,15 +353,15 @@ func toPostPB(post *models.Post) *postpb.Post {
 		return nil
 	}
 	return &postpb.Post{
-		Id:        post.ID.String(),
-		AuthorId:  post.AuthorID.String(),
-		Content:   post.Content,
-		MediaUrl:  post.MediaURL,
-		IsPublic:  post.IsPublic,
-		LikeCount: int32(post.LikeCount),
+		Id:           post.ID.String(),
+		AuthorId:     post.AuthorID.String(),
+		Content:      post.Content,
+		MediaUrl:     post.MediaURL,
+		IsPublic:     post.IsPublic,
+		LikeCount:    int32(post.LikeCount),
 		CommentCount: int32(post.CommentCount),
-		CreatedAt: post.CreatedAt.Format(time.RFC3339),
-		UpdatedAt: formatTimestamp(post.UpdatedAt),
+		CreatedAt:    post.CreatedAt.Format(time.RFC3339),
+		UpdatedAt:    formatTimestamp(post.UpdatedAt),
 	}
 }
 

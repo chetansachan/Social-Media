@@ -121,9 +121,9 @@ export function resourceTypeFor(kind: MediaKind): "image" | "video" {
 /** Caps that keep a picked file inside what a post should carry. */
 export const MEDIA_LIMITS = {
   /** A GIF is a video in disguise: the same budget, different renderer. */
-  imageBytes: 10 * 1024 * 1024,
+  imageBytes: 25 * 1024 * 1024,
   /** Videos have the same ceiling: the bytes are stored in Postgres. */
-  videoBytes: 10 * 1024 * 1024,
+  videoBytes: 25 * 1024 * 1024,
 } as const;
 
 /**

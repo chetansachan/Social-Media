@@ -50,11 +50,11 @@ func toModelPost(post *socialflowpb.Post) *model.Post {
 		return nil
 	}
 	return &model.Post{
-		ID:        post.GetId(),
-		AuthorID:  post.GetAuthorId(),
-		Content:   post.GetContent(),
-		MediaURL:  post.GetMediaUrl(),
-		IsPublic:  post.GetIsPublic(),
+		ID:           post.GetId(),
+		AuthorID:     post.GetAuthorId(),
+		Content:      post.GetContent(),
+		MediaURL:     post.GetMediaUrl(),
+		IsPublic:     post.GetIsPublic(),
 		LikeCount:    post.GetLikeCount(),
 		CommentCount: post.GetCommentCount(),
 		CreatedAt:    post.GetCreatedAt(),
@@ -95,11 +95,11 @@ func toModelFeedPost(post *socialflowpb.FeedPost) *model.FeedPost {
 		return nil
 	}
 	return &model.FeedPost{
-		ID:        post.GetId(),
-		AuthorID:  post.GetAuthorId(),
-		Content:   post.GetContent(),
-		MediaURL:  post.GetMediaUrl(),
-		IsPublic:  post.GetIsPublic(),
+		ID:           post.GetId(),
+		AuthorID:     post.GetAuthorId(),
+		Content:      post.GetContent(),
+		MediaURL:     post.GetMediaUrl(),
+		IsPublic:     post.GetIsPublic(),
 		LikeCount:    post.GetLikeCount(),
 		CommentCount: post.GetCommentCount(),
 		CreatedAt:    post.GetCreatedAt(),

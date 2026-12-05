@@ -16,6 +16,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/chetansachan/socialflow/api-gateway/auth"
 	socialflowpb "github.com/chetansachan/socialflow/proto"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -41,6 +42,14 @@ func Upload(client socialflowpb.PostServiceClient, logger *slog.Logger) http.Han
 		if r.Method != http.MethodPost {
 			w.Header().Set("Allow", "POST, OPTIONS")
 			writeError(w, http.StatusMethodNotAllowed, "upload with POST")
+			return
+		}
+		// Bytes cost database space for as long as the post lives, so an upload
+		// has to come from a signed-in session. Reads stay open: an <img> tag
+		// cannot carry a bearer token, and a post's media is as public as the
+		// post itself.
+		if _, ok := auth.FromContext(r.Context()); !ok {
+			writeError(w, http.StatusUnauthorized, "sign in to upload media")
 			return
 		}
 

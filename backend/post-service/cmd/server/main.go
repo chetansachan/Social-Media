@@ -157,8 +157,8 @@ func run() error {
 		grpc.StatsHandler(otelgrpc.NewServerHandler()),
 		// Media uploads travel as one message, so the 4 MB default would
 		// reject any photo a phone camera produces.
-		grpc.MaxRecvMsgSize(16<<20),
-		grpc.MaxSendMsgSize(16<<20),
+		grpc.MaxRecvMsgSize(32<<20),
+		grpc.MaxSendMsgSize(32<<20),
 		grpc.ChainUnaryInterceptor(metrics.UnaryServerInterceptor()),
 		grpc.ChainStreamInterceptor(metrics.StreamServerInterceptor()),
 	)

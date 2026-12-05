@@ -209,8 +209,13 @@ func run() error {
 	mux.Handle("/", playground.Handler("GraphQL playground", "/query"))
 
 	// Post media: uploads arrive from the Next.js proxy (which keeps the browser
-	// same-origin), reads are the plain requests an <img> or <video> makes.
-	mux.Handle("/media", media.Upload(postClient, logger))
+	// same-origin), reads are the plain requests an <img> or <video> makes. Auth
+	// only parses the token here — the upload handler rejects anonymous callers
+	// because a stored file occupies the database for good. Reads stay public.
+	var uploadHandler http.Handler = auth.Middleware(secret, media.Upload(postClient, logger))
+	uploadHandler = ratelimit.WithClientIP(trustProxy)(uploadHandler)
+	uploadHandler = metrics.HTTPMiddleware(otelhttp.NewHandler(uploadHandler, "media-upload"))
+	mux.Handle("/media", uploadHandler)
 	mux.Handle("/media/", media.Read(postClient))
 
 	// The web client's realtime stream. It sits outside the GraphQL handler
@@ -356,12 +361,12 @@ func dial(address string, rpcTimeout time.Duration, breakers *breakerSet) (*conn
 			// round robin spreads calls across them instead of pinning one
 			// subchannel.
 			grpc.WithDefaultServiceConfig(`{"loadBalancingConfig":[{"round_robin":{}}]}`),
-		// Media uploads are one unary message of up to 10 MB; the gRPC
-		// default of 4 MB would fail the largest allowed image.
-		grpc.WithDefaultCallOptions(
-			grpc.MaxCallRecvMsgSize(16<<20),
-			grpc.MaxCallSendMsgSize(16<<20),
-		),
+			// Media uploads travel as one unary message of up to 25 MB; the gRPC
+			// default of 4 MB would fail the largest allowed image.
+			grpc.WithDefaultCallOptions(
+				grpc.MaxCallRecvMsgSize(32<<20),
+				grpc.MaxCallSendMsgSize(32<<20),
+			),
 			grpc.WithChainUnaryInterceptor(
 				auth.UnaryClientInterceptor(),
 				timeoutInterceptor(rpcTimeout),

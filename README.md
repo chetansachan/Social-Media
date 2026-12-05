@@ -89,7 +89,7 @@ Social-Media/
 | :--- | :--- | :--- | :--- | :--- |
 | **`api-gateway`** | `backend/api-gateway` | `:8080` | Public GraphQL API gateway (gqlgen), auth middleware, dataloaders. | In-Memory Query Cache |
 | **`user-service`** | `backend/user-service` | `:50051` | User registration, authentication, JWT tokens, profile management. | PostgreSQL |
-| **`post-service`** | `backend/post-service` | `:50052` | Post creation, editing, deletion, archiving, media uploads, likes, threaded comments, full-text and hashtag search. | PostgreSQL + Cloudinary |
+| **`post-service`** | `backend/post-service` | `:50052` | Post creation, editing, deletion, archiving, media uploads, likes, threaded comments, full-text and hashtag search. | PostgreSQL (media bytes included) |
 | **`follow-service`** | `backend/follow-service` | `:50053` | Social graph, follow/unfollow relationships, follower counts. | PostgreSQL |
 | **`feed-service`** | `backend/feed-service` | `:50054` | Chronological activity streams, hybrid fanout, Redis timeline cache. | Redis (Sorted Sets) |
 | **`notification-service`** | `backend/notification-service` | `:50055`, `:8085` | In-app real-time alerts, mobile push (APNs/FCM), email, roll-ups. | PostgreSQL + Redis Pub/Sub |
@@ -128,6 +128,14 @@ to-zero wake-ups safe. The frontend only needs `GATEWAY_URL`.
 Free instances sleep after 15 minutes of inactivity, so the first request can
 take about a minute. `scripts/seed.mjs` retries through the gateway's per-IP
 auth rate limit, so it can populate a fresh deployment directly.
+
+Post media is stored in Postgres rather than an object store: the composer
+posts a file to the frontend's `/api/media` route, which forwards it to the
+gateway's `POST /media`; post-service keeps the bytes in `post_media` and the
+gateway serves them back at `/media/{id}`. That needs no third-party account
+and survives a redeploy, because a container's disk does not. Uploads are
+capped at 10 MB each, which is roughly a hundred before the free database's
+1 GB fills up.
 ## 🛠️ Local Development & Running Services
 
 ### Prerequisites
