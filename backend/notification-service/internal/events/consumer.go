@@ -250,10 +250,9 @@ func (c *Consumer) handleMessage(ctx context.Context, stream string, message red
 
 	event, err := models.EventFromValues(message.Values)
 	if err != nil {
-		// Malformed events can never succeed. Route them to the DLQ and ack so
-		// they do not pin the consumer group forever.
-		c.deadLetter(ctx, stream, message, fmt.Errorf("decode failed: %w", err))
-		c.ack(ctx, stream, message.ID)
+		// Malformed events can never succeed. Route them to the DLQ so they do
+		// not pin the consumer group forever.
+		c.reject(ctx, stream, message, fmt.Errorf("decode failed: %w", err))
 		return
 	}
 
@@ -262,11 +261,9 @@ func (c *Consumer) handleMessage(ctx context.Context, stream string, message red
 	case err == nil:
 		c.ack(ctx, stream, message.ID)
 	case errors.Is(err, models.ErrPermanentEvent):
-		c.deadLetter(ctx, stream, message, err)
-		c.ack(ctx, stream, message.ID)
+		c.reject(ctx, stream, message, err)
 	case attempts >= int64(c.maxTries):
-		c.deadLetter(ctx, stream, message, fmt.Errorf("retry budget exhausted: %w", err))
-		c.ack(ctx, stream, message.ID)
+		c.reject(ctx, stream, message, fmt.Errorf("retry budget exhausted: %w", err))
 	default:
 		// Leave the message pending. The reclaim loop retries it after the
 		// downstream dependency recovers.
@@ -293,7 +290,28 @@ func (c *Consumer) ack(ctx context.Context, stream, messageID string) {
 	_ = c.client.Del(ctx, fmt.Sprintf("notif:attempts:%s:%s", stream, messageID)).Err()
 }
 
-func (c *Consumer) deadLetter(ctx context.Context, stream string, message redis.XMessage, cause error) {
+// reject dead-letters a message that can never succeed and only then
+// acknowledges it.
+//
+// The ack is deliberately conditional on the DLQ write. Acknowledging a message
+// that never reached the DLQ drops the event outright: it is gone from the
+// stream, and there is nothing left to replay. Leaving it pending instead costs
+// a retry every claim interval, which is always the cheaper mistake. When the
+// DLQ is unreachable the message therefore stays in the pending list and the
+// reclaim loop keeps trying until the write succeeds.
+func (c *Consumer) reject(ctx context.Context, stream string, message redis.XMessage, cause error) {
+	if err := c.deadLetter(ctx, stream, message, cause); err != nil {
+		c.logger.Printf("notification consumer could not dead-letter %s/%s; leaving it pending to retry (cause: %v): %v",
+			stream, message.ID, cause, err)
+		return
+	}
+	c.ack(ctx, stream, message.ID)
+}
+
+// deadLetter copies the message and its cause into the DLQ stream. It returns an
+// error when the entry could not be stored so the caller can keep the original
+// message pending rather than acknowledge it into oblivion.
+func (c *Consumer) deadLetter(ctx context.Context, stream string, message redis.XMessage, cause error) error {
 	values := map[string]any{
 		"source_stream": stream,
 		"source_id":     message.ID,
@@ -308,8 +326,8 @@ func (c *Consumer) deadLetter(ctx context.Context, stream string, message redis.
 		Stream: c.dlq,
 		Values: values,
 	}).Err(); err != nil {
-		c.logger.Printf("notification consumer failed to write DLQ entry for %s/%s: %v", stream, message.ID, err)
-		return
+		return fmt.Errorf("failed to write DLQ entry: %w", err)
 	}
 	c.logger.Printf("notification consumer moved %s/%s to DLQ: %v", stream, message.ID, cause)
+	return nil
 }
