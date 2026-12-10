@@ -118,12 +118,18 @@ Two free web services deploy from this repository:
 - **Frontend** (`Dockerfile.web`) — the Next.js `standalone` server, reading
   `GATEWAY_URL` so its route handlers proxy to the gateway above.
 
-Environment for the backend: `DATABASE_BASE_URL` plus `DB_SSLMODE=require`,
-`JWT_SECRET` (the entrypoint derives `MYSECRETKEY` from it so user-service
-signs what the gateway verifies), and `DB_MAX_CONNS=2` so seven pools fit the
-shared free instance's connection budget. The entrypoint provisions the six
+Environment for the backend: `DATABASE_BASE_URL` (base URL only, no query
+string; the entrypoint appends `/postgres` and each database name) plus
+`DB_SSLMODE=require`, `JWT_SECRET` (the entrypoint derives `MYSECRETKEY` from
+it so user-service signs what the gateway verifies), and `DB_MAX_CONNS=2` so
+seven pools fit the connection budget. The entrypoint provisions the six
 databases and re-runs migrations on every boot, which makes restarts and scale-
 to-zero wake-ups safe. The frontend only needs `GATEWAY_URL`.
+
+The live deployment runs on Neon Postgres, so it is not affected by the 30-day
+expiry of Render's free database plan. The six databases (`socialflow_users`,
+`socialflow_posts`, `socialflow_follows`, `socialflow_notifications`,
+`socialflow_moderation`, `socialflow_chat`) live in one Neon project.
 
 Free instances sleep after 15 minutes of inactivity, so the first request can
 take about a minute. `scripts/seed.mjs` retries through the gateway's per-IP
