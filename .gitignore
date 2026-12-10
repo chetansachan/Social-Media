@@ -2,6 +2,9 @@
 /ai-context/
 ai-context/
 /.agents
+/.commandcode
+/.perch
+/.superpowers
 
 # Temporary and Air build directories
 tmp/
